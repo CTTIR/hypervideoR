@@ -35,3 +35,8 @@ description["playback"] <- "Step among original slots, suppress stale results an
 value["registration"] <- "A fitted mapping with residuals, a slot table of proposed displacements or a pair of records and transforms for hyperannotatR."
 value["trajectories"] <- "A per-frame table with weighted summaries and support or a list of duration, area, mean, crossing evidence and censoring status."
 value["playback"] <- "A process-local cursor, selected hv_block, invisible request ticket or Shiny application."
+chapters$cache <- "hv_cache_walk"
+param <- c(param,directory="Existing trusted private directory for disposable data.",
+  disk_bytes="Maximum bytes of committed blocks after a successful operation. Allow extra room for one staged block.")
+description["cache"] <- "Read one slot at a time, retaining verified HDF5 chunks in the dedicated hypervideoR-v1 subdirectory. Evict older committed files first. The reader budget bounds the selection and HDF5 checks. The callback still receives every requested slot after resumption. Use idempotent outputs. Reconstructed sources with unresolved references refuse caching. A stale lock requires manual inspection after the writer exits. A failed operation can leave extra staged bytes. Use local storage and one writer per directory."
+value["cache"] <- "A receipt with original slot, cache key, reuse flag and committed bytes up to cancellation."

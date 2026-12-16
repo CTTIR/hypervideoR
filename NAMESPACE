@@ -1,3 +1,4 @@
+export(hv_cache_walk)
 export(hv_capabilities)
 export(hv_channel)
 export(hv_close)

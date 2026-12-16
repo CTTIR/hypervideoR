@@ -153,5 +153,8 @@ hv_channel <- function(h,slot,key,rows=NULL,cols=NULL,bands=NULL) {
               length(.sel(bands,ch$bands[row])))
     .guard(prod(dims)*32<=h$budget,"resource","Channel exceeds the reader budget.")
   }
-  cuvis.r::cuvis_read_slot(h$session,slot,key,rows,cols,bands)
+  ans <- cuvis.r::cuvis_read_slot(h$session,slot,key,rows,cols,bands,mode=x$metadata$mode)
+  if(x$metadata$mode!="stored")
+    .guard(identical(ans$provenance,x$metadata$processing[[slot]]),"identity","Processing context changed.")
+  ans
 }

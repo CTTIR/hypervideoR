@@ -32,6 +32,9 @@ test_that("tracking abstains on lost texture", {
   expect_equal(a$transforms[[1]]$matrix[1:2,3],c(2,-1))
   changed <- z; changed$dx[2] <- 100
   expect_error(hv_proposal(hv_read_block(h),changed,2,list(),"target","track-1"),class="hv_identity")
+  moved <- hv_read_block(h)
+  moved$geometry$transform[1,3] <- 1
+  expect_error(hv_proposal(moved,z,2,list(),"target","track-1"),class="hv_identity")
   expect_equal(z$dx[2],2)
   expect_equal(z$dy[2],-1)
   expect_equal(z$visibility,c("seed","proposed","lost","unobserved"))

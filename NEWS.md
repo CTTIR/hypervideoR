@@ -8,3 +8,5 @@
 * Inspect a linked spectrum, register spatial landmarks, map clocks and
   propose integer translations for human review.
 * Estimate supported ROI trajectories and report censored crossings.
+* Reuse checked native slots within a disk budget, reject inconsistent
+  metadata and bind motion proposals to the original signal and grid.

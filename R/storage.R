@@ -21,6 +21,10 @@
 .store_hash <- function(x) {
   .hash(list(dim(x),as.numeric(x)))
 }
+.portable_record <- function(meta) {
+  as.character(jsonlite::toJSON(meta, auto_unbox = TRUE, na = "null", null = "null",
+                                digits = 17, force = TRUE))
+}
 .block_shape <- function(b) {
   d <- dim(b$values)
   .guard(length(d)==4L && all(d>0) && identical(d,dim(b$valid)) &&
@@ -60,8 +64,7 @@ hv_write_block <- function(block,path,chunk=c(32L,32L,16L,1L),budget_bytes=512*1
     rhdf5::h5write(v,tmp,key)
   }
   meta <- unclass(block)[setdiff(names(block),c("values",names(a)))]
-  portable <- as.character(jsonlite::toJSON(meta,auto_unbox=TRUE,na="null",null="null",
-                                           digits=17,force=TRUE))
+  portable <- .portable_record(meta)
   typed <- as.character(jsonlite::serializeJSON(meta,digits=17))
   checks <- c(vapply(a,.store_hash,character(1)),.hash(portable),.hash(typed))
   rhdf5::h5write(portable,tmp,"record_json")
@@ -91,6 +94,14 @@ hv_load_block <- function(path,expected=NULL,budget_bytes=512*1024^2) {
   .guard(identical(as.character(read("commit_sha256")),.hash(unname(checks))),
          "identity","Damaged or incomplete block.")
   meta <- jsonlite::unserializeJSON(typed)
+  # A writer can checksum two conflicting accounts of the same acquisition.
+  # Parse only when needed so whitespace changes do not break interchange.
+  projected <- .portable_record(meta)
+  agree <- identical(portable, projected) || tryCatch(
+    identical(jsonlite::parse_json(portable), jsonlite::parse_json(projected)),
+    error = function(e) FALSE
+  )
+  .guard(agree, "identity", "Portable and typed spectral records disagree.")
   q <- .swap(a$quality);q[q<0] <- NA_integer_
   storage.mode(a$signal) <- "double"
   b <- structure(c(list(values=.swap(a$signal),quality=q,

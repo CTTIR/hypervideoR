@@ -8,6 +8,7 @@ reference:
   - title: Block persistence and repeat acquisition
     contents:
       - hv_write_block
+      - hv_cache_walk
       - hv_replay_queue
   - title: Registration, ROI analysis and viewing
     contents:

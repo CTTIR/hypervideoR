@@ -111,6 +111,7 @@ hv_track <- function(block,rows,cols,band,radius=5L,min_score=.85,min_margin=.03
                                      min_score,min_margin,policy))
   attr(out,"policy") <- policy
   attr(out,"source_product") <- block$provenance$product
+  attr(out,"source_digest") <- .hash(block)
   attr(out,"motion_digest") <- .motion_hash(out)
   out
 }
@@ -199,6 +200,7 @@ hv_proposal <- function(block,track,slot,roi,layer,track_id,verified=FALSE) {
   j <- match(slot,track$slot)
   .guard(length(slot)==1L && !is.na(j) && track$visibility[j]=="proposed" &&
     identical(attr(track,"source_product"),block$provenance$product) &&
+    identical(attr(track,"source_digest"),.hash(block)) &&
     identical(track$frame_id,block$frames$frame_id) && .text(attr(track,"revision")) &&
     .text(track_id) && .text(layer) && !is.null(block$geometry$transform) &&
     identical(attr(track,"motion_digest"),.motion_hash(track)), "identity",
@@ -216,4 +218,5 @@ hv_proposal <- function(block,track,slot,roi,layer,track_id,verified=FALSE) {
   list(records=list(record),transforms=stats::setNames(list(tx),id))
 }
 .motion_hash <- function(track) .hash(list(lapply(track,identity),attr(track,"revision"),
-                                           attr(track,"source_product"),attr(track,"policy")))
+                                           attr(track,"source_product"),attr(track,"source_digest"),
+                                           attr(track,"policy")))

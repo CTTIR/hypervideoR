@@ -72,6 +72,14 @@ quality words use -1. Use trusted files and keep metadata private.
 `hv_scan_series()` requires evidence of an already registered common grid,
 a linked group, explicit capture times and an exposure policy. Independent
 visits and scans with incompatible axes cannot be pooled by this constructor.
+For repeated passes, use `hv_cache_walk(h, directory, FUN, rows = 1:32,
+cols = 1:32, disk_bytes = 128 * 1024^2)`. Choose a private local directory
+and a callback such as `function(block) print(block$frames$slot)`.
+Each request returns a receipt of reused and newly read slots. The callback
+runs on every visit. The cache evicts older committed entries and needs
+space for one additional staged block. Keep source files read-only.
+Unverified SDK reconstructions are excluded from reuse.
+
 ## Inspect a recording
 
 ![The viewer shows a moving synthetic signal in the fifth slot, with a selected pixel and its nine-band spectrum.](man/figures/recorded-viewer.png)
