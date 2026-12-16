@@ -159,16 +159,26 @@ Declare the actual row order for the file profile. A display photo requires its 
 
 Start with `hv_quality_report(block)`. A readable value may still have
 unknown support. To measure only what the file contains, use current
-**cuvis.r** or **tivis.r** with a stored spectral source. For an open reader
-`h`, this example uses the same fixed window and checks every requested
-sample before reporting a mean.
+**cuvis.r** or **tivis.r** with a stored spectral source. The example
+compares support in the same fixed window. It requires full coverage
+before reporting a mean. Initialise the SDK first for Cubert files.
 
 ```r
-b <- hv_read_block(h, rows = 10:30, cols = 4:28, bands = 1,
-                   policy = "native")
-hv_quality_report(b)
-s <- hv_roi_series(b, matrix(1, 21, 25), band = 1)
-s[c("slot", "support_reason", "included", "coverage", "value")]
+compare_window <- function(path, slots = 1L) {
+  h <- hv_open(hv_source(path), path)
+  on.exit(hv_close(h))
+  read <- function(policy) {
+    hv_read_block(h, slots, rows = 10:30, cols = 4:28, bands = 1,
+                  policy = policy)
+  }
+  joint <- hv_quality_report(read("strict"))
+  b <- read("native")
+  s <- hv_roi_series(b, matrix(1, 21, 25), band = 1)
+  data.frame(strict_included = joint$included,
+             s[c("slot", "support_reason", "included", "coverage", "value")])
+}
+# compare_window("scan_SpecCube.dat")
+# compare_window("recording.cu3s", slots = 1:3)
 ```
 
 This opt-in calculation uses **uncalibrated native units**. A Cubert
