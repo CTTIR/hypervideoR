@@ -1,0 +1,11 @@
+*.Rcheck
+.Rhistory
+.RData
+.Rproj.user
+*.tar.gz
+*.h5
+*.dat
+*.cu3s
+*.cu3
+*.rds
+*.log

@@ -1,0 +1,7 @@
+template:
+  bootstrap: 5
+reference:
+  - title: Recorded inputs
+    contents:
+      - hv_source
+      - hv_open

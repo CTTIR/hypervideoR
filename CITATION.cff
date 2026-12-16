@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: Please cite this software when reporting results.
+type: software
+title: 'hypervideoR: Indexed Spectral Recordings and Registered Scan Series'
+authors:
+- family-names: 'Heller'
+  given-names: 'R.'
+  affiliation: "Ulm University"
+version: 0.1.0
+repository-code: https://github.com/CTTIR/hypervideoR
+license: MIT
