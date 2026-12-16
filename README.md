@@ -51,17 +51,13 @@ recording_tile <- function(path) {
 
 Declare the actual row order for the file profile. A display photo requires its own registration. Use `mode = "raw"` or `mode = "reflectance"` only to request an explicit SDK reconstruction. A stored read will refuse a missing cube. Reference warnings, unresolved support and absent clocks remain visible.
 
-## Interchange
+## Working with the suite
 
 The signal and joint validity arrays follow row, column, band, slot order. All selectors are one-based. Spatial transforms map zero-based pixel centres to the native grid. A repeated or irregular axis retains its exact lookup. A physical conversion requires identified units, gain and offset. Exclude unknown support for quantitative summaries and keep it available for inspection.
 
 Use [hyperspectaculR](https://github.com/CTTIR/hyperspectaculR) for fixed-scale rendering and [segmantR](https://github.com/CTTIR/segmantR) for per-frame image proposals. [hypermodR](https://github.com/CTTIR/hypermodR) owns training, model evaluation and independent-unit splits. Keep subject and acquisition linkage alongside the data.
 
 Research software. The examples establish array and clock semantics. They provide no validation of clinical endpoints, live hardware timing or cross-instrument equivalence.
-
-## Licence
-
-MIT © R. Heller
 
 ## Interchange and repeated scans
 
@@ -76,3 +72,55 @@ quality words use -1. Use trusted files and keep metadata private.
 `hv_scan_series()` requires evidence of an already registered common grid,
 a linked group, explicit capture times and an exposure policy. Independent
 visits and scans with incompatible axes cannot be pooled by this constructor.
+## Inspect a recording
+
+![The viewer shows a moving synthetic signal in the fifth slot, with a selected pixel and its nine-band spectrum.](man/figures/recorded-viewer.png)
+
+The fixed scale stays the same as the recording plays. Select a pixel for
+its spectrum, turn on the quality overlay or step through the original slots.
+Playback uses measured intervals and pauses at a discontinuity. The dataset
+remains available to the analysis even if the display falls behind.
+
+```r
+v <- array(0, c(28, 36, 9, 5))
+for (i in 1:5) for (j in 1:9) {
+  v[, , j, i] <- outer(1:28, 1:36, function(r, c)
+    120 * exp(-((r - 12)^2 + (c - 5 * i)^2) / 55) + r + c + j)
+}
+source_video <- hv_source(v, ticks = c(0, 320, 660, 970, 1300),
+  quality = array(0, c(28, 36, 5)), frame_flags = rep(0, 5),
+  wavelengths = seq(440, 840, 50))
+h <- hv_open(source_video)
+if (interactive()) shiny::runApp(hv_viewer(h, limits = c(0, 200), band = 4))
+hv_close(h)
+```
+
+Install `shiny` and `later` for the viewer. See the [CTTIR walkthrough](https://cttir.github.io/website/projects/hsi-tissue-characterization/#replay-a-spectral-sequence-with-a-missing-frame) for a recording with a missing observation.
+
+## Quantify supported intervals
+
+An eight-second gap in a synthetic ramp hides the threshold crossing.
+The three supported seconds contribute 34 native unit-seconds of area.
+
+```r
+seconds <- c(0, 1, 2, 10, 11)
+ramp <- array(rep(2 * seconds + 3, each = 6), c(2, 3, 1, 5))
+h <- hv_open(hv_source(ramp, ticks = seconds, tick_seconds = 1,
+  quality = array(0, c(2, 3, 5)), frame_flags = rep(0, 5)))
+s <- hv_roi_series(hv_read_block(h), weights = matrix(1, 2, 3), band = 1)
+hv_close(h)
+event <- hv_events(s, max_gap = 2, threshold = 15)
+stopifnot(event$duration == 3, event$area == 34,
+          event$status == "interval_censored", all(event$crossing == c(2, 10)))
+```
+
+Use a fractional area mask per slot for moving regions. For integer translation,
+`hv_track()` checks the return match and stops on lost support. Start again
+from a reviewed seed after loss. Use `hv_proposal()` to transfer a candidate
+to [hyperannotatR](https://github.com/CTTIR/hyperannotatR) for review.
+`hv_register()` and `hv_sync()` reserve independent anchors for checking
+spatial and clock errors. Time outside the observed anchor range stays unknown.
+
+## Licence
+
+MIT © R. Heller

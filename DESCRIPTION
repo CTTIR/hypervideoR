@@ -12,7 +12,7 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
 Imports: digest, jsonlite
-Suggests: testthat (>= 3.0.0), cuvis.r, tivis.r, rhdf5, shiny, htmltools
+Suggests: testthat (>= 3.0.0), cuvis.r, tivis.r, rhdf5, shiny, later
 Config/testthat/edition: 3
 Additional_repositories: https://cttir.r-universe.dev
 URL: https://github.com/CTTIR/hypervideoR

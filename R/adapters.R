@@ -121,6 +121,7 @@ hv_close <- function(h) {
   x <- .src(h)
   if(x$backend=="memory") {
     q <- x$payload$quality
+    r <- .geometry(x,r,c,space)$rows
     return(list(values=x$payload$values[r,c,b,s,drop=FALSE],
                 quality=if(!is.null(q)) q[r,c,s,drop=FALSE]))
   }

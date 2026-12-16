@@ -4,3 +4,7 @@
 * Select bounded native blocks while preserving original slots, row order,
   clock validity, wavelength IDs, sensor flags and calibration provenance.
 * Provide a synthetic workflow without a camera runtime.
+* Reopen checked HDF5 blocks, group registered scans and replay slot queues.
+* Inspect a linked spectrum, register spatial landmarks, map clocks and
+  propose integer translations for human review.
+* Estimate supported ROI trajectories and report censored crossings.

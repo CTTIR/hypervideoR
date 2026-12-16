@@ -9,3 +9,8 @@ reference:
     contents:
       - hv_write_block
       - hv_replay_queue
+  - title: Registration, ROI analysis and viewing
+    contents:
+      - hv_register
+      - hv_roi_series
+      - hv_playhead
