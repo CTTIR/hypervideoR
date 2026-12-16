@@ -3,6 +3,7 @@
 ^CITATION\.cff$
 ^_pkgdown\.yml$
 ^tools/branding\.R$
+^tools/docs-extra\.R$
 ^LICENSE\.md$
 ^docs$
 ^pkgdown$

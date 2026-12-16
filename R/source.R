@@ -177,6 +177,6 @@ hv_manifest <- function(x) {
   rec <- x[setdiff(names(x),"payload")]
   if(x$backend=="series") rec$metadata$sources <- lapply(rec$metadata$sources,
     function(y) y[c("source_sha256","interpretation")])
-  jsonlite::toJSON(rec,auto_unbox=TRUE,na="null",null="null",digits=NA,
+  jsonlite::toJSON(rec,auto_unbox=TRUE,na="null",null="null",digits=17,
                    dataframe="rows",matrix="rowmajor",force=TRUE)
 }

@@ -5,3 +5,7 @@ reference:
     contents:
       - hv_source
       - hv_open
+  - title: Block persistence and repeat acquisition
+    contents:
+      - hv_write_block
+      - hv_replay_queue

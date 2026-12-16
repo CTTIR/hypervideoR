@@ -62,3 +62,17 @@ Research software. The examples establish array and clock semantics. They provid
 ## Licence
 
 MIT © R. Heller
+
+## Interchange and repeated scans
+
+Save one bounded block with `hv_write_block(b, path)`. Check it with
+`hv_load_block(path, expected = b$provenance$product)`. The optional rhdf5
+backend preserves the native signal, quality words, validity, band support
+and slot records. A Python reader sees `signal[slot, band, row, column]` and
+`quality[slot, row, column]`. The JSON dataset `record_json` carries the
+ordered frame and band tables. Unknown masks use code 2 and unavailable
+quality words use -1. Use trusted files and keep metadata private.
+
+`hv_scan_series()` requires evidence of an already registered common grid,
+a linked group, explicit capture times and an exposure policy. Independent
+visits and scans with incompatible axes cannot be pooled by this constructor.
