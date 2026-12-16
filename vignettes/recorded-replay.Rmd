@@ -1,0 +1,159 @@
+---
+title: "Replay and measure a spectral recording"
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
+    fig_width: 8
+    fig_height: 3.5
+vignette: >
+  %\VignetteIndexEntry{Replay and measure a spectral recording}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+resource_files:
+  - figures/logo.svg
+  - figures/logo-dark.svg
+---
+
+<!-- cttir-vignette-logo: start -->
+<style>
+.cttir-vignette-logo { float: right; width: 120px; max-width: 30%; margin: 0 0 1rem 1.5rem; }
+.cttir-vignette-logo img { width: 100%; height: auto; border: 0; background: transparent; box-shadow: none; }
+.cttir-vignette-logo .cttir-vignette-logo-light { display: block; }
+.cttir-vignette-logo .cttir-vignette-logo-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  .cttir-vignette-logo .cttir-vignette-logo-light { display: none; }
+  .cttir-vignette-logo .cttir-vignette-logo-dark { display: block; }
+}
+[data-bs-theme="light"] .cttir-vignette-logo .cttir-vignette-logo-light { display: block; }
+[data-bs-theme="light"] .cttir-vignette-logo .cttir-vignette-logo-dark { display: none; }
+[data-bs-theme="dark"] .cttir-vignette-logo .cttir-vignette-logo-light { display: none; }
+[data-bs-theme="dark"] .cttir-vignette-logo .cttir-vignette-logo-dark { display: block; }
+</style>
+<div class="cttir-vignette-logo">
+  <img class="cttir-vignette-logo-light" src="figures/logo.svg" alt="hypervideoR logo" width="120" height="139" />
+  <img class="cttir-vignette-logo-dark" src="figures/logo-dark.svg" alt="hypervideoR logo" width="120" height="139" />
+</div>
+<!-- cttir-vignette-logo: end -->
+
+<style>
+/* Show the logo only once in the themed article. */
+.template-article .cttir-vignette-logo { display: none; }
+</style>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+**CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
+
+A sequence can contain missing images, repeated device identifiers or
+irregular intervals. Keeping all original slot positions lets us describe
+what was observed and what was lost. This example uses synthetic values in
+native units and works without a vendor runtime.
+
+## Keep the original clock
+
+Make an asymmetric recording with a deliberate interruption. The fifth
+observation takes place ten seconds after capture began. Slot four marks a
+missing image at three seconds.
+
+```{r}
+library(hypervideoR)
+seconds <- c(0, 1, 2, 3, 10, 11, 12)
+signal <- array(0, c(8, 12, 3, 7))
+for (i in seq_along(seconds)) {
+  for (j in 1:3) {
+    signal[, , j, i] <- outer(
+      1:8, 1:12,
+      function(r, c) 2 * seconds[i] + j + r / 10 + c / 100
+    )
+  }
+}
+x <- hv_source(
+  signal,
+  ticks = seconds,
+  tick_seconds = 1,
+  wavelengths = c(510, 570, 760),
+  quality = array(0L, c(8, 12, 7)),
+  frame_flags = rep(0, 7),
+  states = replace(rep("present", 7), 4, "missing")
+)
+hv_segments(x)
+```
+
+Look up an image using its original key. A second seek makes the first
+request stale. A missing slot carries a missing image and explicit exclusion.
+
+```{r}
+h <- hv_open(x)
+cursor <- hv_playhead(h)
+ticket <- hv_seek(cursor, x$frames$frame_id[4])
+absent <- hv_view(cursor, ticket)
+if (!all(is.na(absent$values)) || any(absent$valid)) {
+  cli::cli_abort("Unexpected support in a missing slot.", class = "hv_example")
+}
+hv_seek(cursor, 5L)
+hv_view(cursor, rows = 3, cols = 4)$values
+```
+
+## Inspect a region on its native grid
+
+Read one short temporal window. For larger sources, iterate over bounded
+windows with `hv_walk()` and retain the summaries needed for analysis.
+Here the same region is visible in each measured image. A moving target
+would require separately reviewed weights for each slot.
+
+```{r}
+b <- hv_read_block(h, rows = 3:6, cols = 4:8)
+hv_close(h)
+weights <- matrix(1, 4, 5)
+r <- hv_roi_series(b, weights, band = 2)
+r[c("slot", "time", "coverage", "value", "reason")]
+event <- hv_events(r, max_gap = 2, threshold = 15)
+matches <- identical(event$status, "interval_censored") &&
+  event$duration == 4 &&
+  isTRUE(all.equal(event$area, 58.04)) &&
+  all(event$crossing == c(2, 10))
+if (!matches) {
+  cli::cli_abort("Unexpected event estimate.", class = "hv_example")
+}
+event[c("status", "duration", "area", "crossing")]
+```
+
+The measured region has mean row 4.5 and mean column 6. At band two
+its independent reference value is therefore `2 * time + 2.51`.
+Integrating the two disjoint two-second intervals yields 58.04 native
+unit-seconds. The eight seconds between observations at 2 and 10
+contribute no area. A larger gap limit cannot restore missing images.
+
+```{r plot, fig.alt="Two rising line segments separated by an eight-second unknown interval."}
+plot(r$time, r$value, type = "n", xlab = "Elapsed seconds",
+     ylab = "Native signal at 570 nm", las = 1)
+rect(2, par("usr")[3], 10, par("usr")[4], col = "#e7edf1", border = NA)
+abline(h = 15, col = "#bd4f39", lty = 2)
+for (k in which(event$supported)) {
+  points(r$time[k + 0:1], r$value[k + 0:1], col = "#006c61",
+         type = "o", lwd = 2, pch = 16)
+}
+text(6, 8, "No supported interval", col = "#123b51")
+```
+
+## Move to measured inputs
+
+For a single TIVITA scan, declare the row order only after verifying the
+file profile. Use storage coordinates when display alignment is unknown.
+The scan has no measured inter-frame interval. Group repeated acquisitions
+only after establishing a common grid, group identity and exposure policy.
+
+For a Cubert session, initialize `cuvis.r` in the process that owns the
+reader. Preserve stored values and retrieve technical channels through
+`hv_channel()`. A reconstructed measurement needs an explicit processing
+mode. Keep its references and flags with the result. A zero quality code
+at one pixel does not resolve a frame warning. The default strict summaries
+exclude unresolved support. Inspect `unknown`, `included` and `excluded` before
+making any interpretation.
+
+Use `hv_viewer()` for inspection with a fixed native display range. Close the
+reader when the app exits. To compare sensors, first establish calibration,
+response functions, timing and matched support on independently acquired
+targets. This synthetic example supplies none of that evidence.

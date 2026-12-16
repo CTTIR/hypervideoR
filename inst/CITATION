@@ -1,0 +1,6 @@
+bibentry(bibtype = "Manual",
+  title = "hypervideoR: Indexed Spectral Recordings and Registered Scan Series",
+  author = person("R.", "Heller"),
+  year = "2026",
+  note = paste("R package version", meta$Version),
+  url = "https://github.com/CTTIR/hypervideoR")

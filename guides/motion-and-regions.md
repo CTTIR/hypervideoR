@@ -1,0 +1,161 @@
+# Follow a moving region and check the geometry
+
+[Quickstart](hypervideoR.md) · [All guides](../README.md#guides) · [Executable source](../vignettes/motion-and-regions.Rmd)
+
+
+
+**CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
+
+A fixed region measures the field under a coordinate. A moving region
+measures the field under a target. This experiment separates those
+questions and gives an independent check on the translation.
+
+## Track structure independently of the response
+
+
+``` r
+library(hypervideoR)
+h <- hv_open(hv_example())
+b <- tryCatch(hv_read_block(h, bands = c(1, 7)), finally = hv_close(h))
+hv_plot(b, limits = c(0, 700), band = 1)
+```
+
+<div class="figure">
+<img src="../man/figures/motion-and-regions-structure-1.png" alt="At 480 nm the textured target translates without the central pulse."  />
+<p class="caption">plot of chunk structure</p>
+</div>
+
+``` r
+track <- hv_track(b, rows = 25:39, cols = 25:39, band = 1, radius = 3)
+track[c(1, 2, 9, 17), c("slot", "dx", "dy", "score", "reverse_error",
+                        "visibility", "accepted")]
+#>    slot dx dy score reverse_error visibility accepted
+#> 1     1  0  0    NA            NA       seed    FALSE
+#> 2     2  1  0     1             0   proposed    FALSE
+#> 9     9  8  0     1             0   proposed    FALSE
+#> 17   17 16  0     1             0   proposed    FALSE
+```
+
+The 480 nm structural channel contains no pulse. We reserve 600 nm for
+analysis. The tracker searches integer offsets near the previous patch.
+It checks correlation, distance from the runner-up and the reverse match.
+It stops at ambiguous matches, search boundaries or unsupported patches.
+A high score indicates similar texture. It cannot identify anatomy.
+
+## Check every displacement against a known trajectory
+
+
+``` r
+truth <- seq_len(nrow(track)) - 1
+plot(track$time, truth, type = "l", col = "#1565c0", lwd = 2, las = 1,
+     xlab = "Elapsed time (s)", ylab = "Column displacement (pixels)",
+     bty = "n")
+points(track$time, track$dx, pch = 21, bg = "#00796b", col = "white", cex = 1.3)
+legend("topleft", c("Programmed motion", "Proposed shift"), bty = "n",
+       col = c("#1565c0", "#00796b"), lty = c(1, NA), pch = c(NA, 16))
+```
+
+<div class="figure">
+<img src="../man/figures/motion-and-regions-errors-1.png" alt="Displacement proposals follow the expected line from zero to sixteen pixels."  />
+<p class="caption">plot of chunk errors</p>
+</div>
+
+``` r
+if (!all(track$dx == truth & track$dy == 0) || any(track$accepted)) {
+  cli::cli_abort("Review displacement proposals.", class = "hv_example")
+}
+```
+
+The shift is one pixel per observation. Unequal time intervals mean its
+speed in pixels per second varies. No proposed shift is accepted
+automatically. For a real recording, review the overlay against independent
+landmarks before using a region. A rigid translation cannot model
+deformation, out-of-plane motion or loss of visibility.
+
+## Compare two estimands on the same recorded band
+
+Use the programmed motion as ground truth for the moving mask. The fixed
+mask is centred at the target's starting position. Both cover 81 pixels.
+The second position in this two-band block contains source band 7.
+
+
+``` r
+fixed <- matrix(0, 64, 96)
+fixed[28:36, 28:36] <- 1
+moving <- array(0, c(64, 96, 17))
+for (i in seq_along(truth)) {
+  moving[28:36, 28:36 + truth[i], i] <- 1
+}
+a <- hv_roi_series(b, fixed, band = 2)
+z <- hv_roi_series(b, moving, band = 2)
+cols <- c("#1565c0", "#00796b")
+matplot(a$time, cbind(a$value, z$value), type = "o", col = cols,
+        lwd = 2, lty = 1:2, pch = c(1, 16), bty = "n", ylim = c(0, 700),
+        xlab = "Elapsed time (s)", ylab = "600 nm mean (native)", las = 1)
+legend("topleft", c("Fixed", "Moving"), col = cols, pch = c(1, 16),
+       lty = 1:2, lwd = 2, bty = "n")
+```
+
+<div class="figure">
+<img src="../man/figures/motion-and-regions-compare-1.png" alt="A stationary mask loses the target, while the moving mask recovers the complete 600 nm pulse."  />
+<p class="caption">plot of chunk compare</p>
+</div>
+
+``` r
+c(fixed = hv_events(a, .25)$area, moving = hv_events(z, .25)$area)
+#>    fixed   moving
+#> 1001.885 1136.128
+```
+
+The difference in integrated signal is caused by the choice of region.
+Comparing these traces provides a sensitivity check. Calling the second
+curve motion-corrected in an experiment would require independent evidence
+that the mask stayed attached to the intended structure.
+
+## Stop at loss of support
+
+
+``` r
+h <- hv_open(hv_example(gap = TRUE))
+g <- tryCatch(hv_read_block(h, bands = 1), finally = hv_close(h))
+lost <- hv_track(g, 25:39, 25:39, 1, radius = 3)
+lost[8:11, c("slot", "visibility", "reason", "dx")]
+#>    slot visibility         reason dx
+#> 8     8   proposed                 7
+#> 9     9       lost            gap NA
+#> 10   10 unobserved needs_reanchor NA
+#> 11   11 unobserved needs_reanchor NA
+if (lost$reason[9] != "gap" || any(is.finite(lost$dx[9:17]))) {
+  cli::cli_abort("Tracking crossed a gap.", class = "hv_example")
+}
+```
+
+Start a new block at the first trustworthy observation and seed it again.
+Do not fill missing offsets with zero. Record a new track identity when
+continuity cannot be established.
+
+## Verify the coordinate transform separately
+
+Pixel centres in geometry transforms are zero-based. Selectors in R are
+one-based. Here a synthetic second grid shifts points two columns right
+and one row up. Keep two landmarks out of the fit.
+
+
+``` r
+from <- rbind(c(0, 0), c(90, 0), c(0, 60), c(90, 60), c(36, 24), c(61, 43))
+to <- sweep(from, 2, c(2, -1), "+")
+fit <- hv_register(from, to, holdout = 5:6, tolerance = .1)
+round(fit$matrix, 6)
+#>      [,1] [,2] [,3]
+#> [1,]    1    0    2
+#> [2,]    0    1   -1
+#> [3,]    0    0    1
+fit$residuals[fit$holdout]
+#> [1] 0 0
+```
+
+Set a tolerance in target units before fitting. Inspect residuals on
+independent controls and avoid extrapolating beyond their region.
+Use `hv_proposal()` only with the original tracked block and a compatible
+seed ROI. Hand off that proposal to **hyperannotatR** for review. Keep
+the review decision, reviewer and mapping revision with the result.

@@ -1,0 +1,16 @@
+^\.github$
+^\.gitignore$
+^CITATION\.cff$
+^_pkgdown\.yml$
+^tools/branding\.R$
+^tools/docs-extra\.R$
+^LICENSE\.md$
+^docs$
+^pkgdown$
+^tools/build-help\.R$
+^CONTRIBUTING\.md$
+^\.lintr$
+^_site$
+^guides$
+^tools/render-guides[.]R$
+^tools/render-replay[.]R$

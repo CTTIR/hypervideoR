@@ -1,0 +1,161 @@
+---
+title: "Separate capture time from replay latency"
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
+    fig_width: 8
+    fig_height: 3.5
+vignette: >
+  %\VignetteIndexEntry{Separate capture time from replay latency}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+resource_files:
+  - figures/logo.svg
+  - figures/logo-dark.svg
+---
+
+<!-- cttir-vignette-logo: start -->
+<style>
+.cttir-vignette-logo { float: right; width: 120px; max-width: 30%; margin: 0 0 1rem 1.5rem; }
+.cttir-vignette-logo img { width: 100%; height: auto; border: 0; background: transparent; box-shadow: none; }
+.cttir-vignette-logo .cttir-vignette-logo-light { display: block; }
+.cttir-vignette-logo .cttir-vignette-logo-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  .cttir-vignette-logo .cttir-vignette-logo-light { display: none; }
+  .cttir-vignette-logo .cttir-vignette-logo-dark { display: block; }
+}
+[data-bs-theme="light"] .cttir-vignette-logo .cttir-vignette-logo-light { display: block; }
+[data-bs-theme="light"] .cttir-vignette-logo .cttir-vignette-logo-dark { display: none; }
+[data-bs-theme="dark"] .cttir-vignette-logo .cttir-vignette-logo-light { display: none; }
+[data-bs-theme="dark"] .cttir-vignette-logo .cttir-vignette-logo-dark { display: block; }
+</style>
+<div class="cttir-vignette-logo">
+  <img class="cttir-vignette-logo-light" src="figures/logo.svg" alt="hypervideoR logo" width="120" height="139" />
+  <img class="cttir-vignette-logo-dark" src="figures/logo-dark.svg" alt="hypervideoR logo" width="120" height="139" />
+</div>
+<!-- cttir-vignette-logo: end -->
+
+<style>
+/* Show the logo only once in the themed article. */
+.template-article .cttir-vignette-logo { display: none; }
+</style>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+**CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
+
+Three clocks can answer three different questions. The capture clock tells
+you when a sample was acquired. A reference clock can align it with another
+measurement. A replay schedule tells you when software could deliver it
+under assumed load. Mixing these axes changes the scientific question.
+
+## Recover a small drift with independent checks
+
+Suppose a reference instrument starts 40 milliseconds ahead and gains
+0.2 milliseconds per second. Use seconds for both clocks. Reserve two
+observations before fitting the map.
+
+```{r drift, fig.alt="The reference clock gains two milliseconds over ten seconds. Two held-out controls follow the fitted drift."}
+library(hypervideoR)
+capture <- seq(0, 10, by = 2)
+reference <- .04 + capture * 1.0002
+fit <- hv_sync(capture, reference, holdout = c(2, 5), tolerance = .001,
+               query = c(-1, 0, 5, 10, 11))
+fit[c("offset", "rate", "mapped")]
+plot(capture, 1000 * (reference - capture), pch = 16, col = "#1565c0",
+     las = 1, xlab = "Capture time (s)", ylab = "Clock difference (ms)",
+     bty = "n", ylim = c(39.5, 42.5))
+abline(a = fit$offset * 1000, b = (fit$rate - 1) * 1000, col = "#00796b")
+i <- fit$holdout
+points(capture[i], 1000 * (reference - capture)[i], pch = 21,
+       bg = "#ffcc66", cex = 1.5)
+legend("topleft", c("Fit", "Held out"), pch = 21,
+       pt.bg = c("#1565c0", "#ffcc66"), bty = "n")
+```
+
+The inferred gain is 200 parts per million. Both endpoints outside the
+anchor range map to `NA`. Inspect residuals on the reserved observations
+and compare them with a tolerance justified by acquisition precision.
+Start a new fit after a clock reset. An untimed image cannot provide
+elapsed time, even if its file name sorts neatly.
+
+## Replay the same arrivals four ways
+
+The example has 17 slots spaced about 200 milliseconds apart. One consumer
+takes 310 milliseconds per slot. There are two waiting places in addition
+to the item currently being processed. No payload reads are required for
+this scheduling experiment.
+
+```{r queue}
+x <- hv_example()
+arrival <- hv_frame_index(x)$time
+policies <- c("reject_new", "drop_oldest", "latest", "block")
+reports <- lapply(policies, function(policy) {
+  hv_replay_queue(x, arrival = arrival, service = .31,
+                  capacity = 2, policy = policy)
+})
+names(reports) <- policies
+metrics <- t(vapply(reports, function(r) {
+  c(r$counts, r$latency$delivery)
+}, numeric(7)))
+round(metrics, 3)
+if (!all(rowSums(metrics[, 1:4]) == 17) || metrics[4, 1] != 17) {
+  cli::cli_abort("Inspect the delivery ledger.", class = "hv_example")
+}
+```
+
+The two policies that reject four slots can discard different measurements.
+Compare the original slot numbers before drawing a conclusion about peak
+height. A low latency among delivered samples alone can hide a high loss rate.
+
+```{r ledger, fig.height=3.7, fig.alt="Rows of coloured symbols show which slots each of four replay policies rejected or delivered."}
+par(mar = c(4, 7, 2, 1))
+plot(1:17, rep(1, 17), type = "n", xlab = "Original slot", ylab = "",
+     axes = FALSE, ylim = c(.6, 5))
+axis(1, 1:17)
+axis(2, 4:1, policies, tick = FALSE, las = 1)
+for (j in seq_along(reports)) {
+  s <- reports[[j]]$slots
+  ok <- s$status == "delivered"
+  points(s$slot, rep(5 - j, 17), pch = ifelse(ok, 16, 4),
+         col = ifelse(ok, "#00796b", "#bb423c"), cex = 1.4, lwd = 2)
+}
+legend("top", c("Delivered", "Rejected"), horiz = TRUE, bty = "n",
+       col = c("#00796b", "#bb423c"), pch = c(16, 4))
+```
+
+`reject_new` protects the waiting queue. `drop_oldest` admits the newer
+sample. `latest` retains only the newest waiting item. `block` delays the
+producer until there is room. None of these policies evicts the running
+item during ordinary overload.
+
+## Look at the cost of blocking
+
+```{r latency, fig.alt="Blocking accumulates lag as the simulated consumer falls behind the incoming sequence."}
+s <- reports$block$slots
+plot(s$arrival, s$lag, type = "o", lwd = 2, pch = 16, col = "#1565c0",
+     xlab = "Scheduled arrival (s)", ylab = "Time to completion (s)",
+     bty = "n", las = 1)
+s[c(1, 9, 17), c("slot", "arrival", "start", "complete", "blocked", "lag")]
+```
+
+Blocking retained every slot in the simulation. A physical instrument may
+continue acquiring while its consumer waits. Confirm its buffering and
+loss behaviour independently before selecting a policy.
+
+## Interrupt a worker
+
+```{r interrupt}
+faults <- rep("none", 17)
+faults[c(7, 10)] <- c("disconnect", "reconnect")
+r <- hv_replay_queue(x, arrival, service = .31, faults = faults)
+r$slots[5:11, c("slot", "fault", "status", "reason")]
+r$hardware$qualified
+```
+
+An interrupted or unknown item is absent from the delivery evidence.
+Keep that status separate from a pixel exclusion and preserve the original
+source record. These simulated lags do not measure SDK throughput, device
+latency or clock synchronisation on hardware.

@@ -1,0 +1,53 @@
+.container-fluid { padding:0; }
+.cttir-hsi-bar { display:flex; align-items:center; gap:12px; padding:9px max(4%, calc((100% - 1180px)/2)); }
+.cttir-hsi-bar svg { width:46px; height:52px; }
+.cttir-hsi-bar small { display:block; font-size:13px; font-weight:500; color:#c8dcec; margin-top:3px; }
+.hv-source { margin-left:auto; font-size:14px; color:#e4eff9; }
+.hv-main { width:92%; max-width:1180px; margin:auto; padding-bottom:22px; }
+.hv-context, .hv-control, .hv-buttons, .hv-key, .hv-info, .hv-panel .card-header {
+  display:flex; align-items:center; gap:10px;
+}
+.hv-context, .hv-panel .card-header, .hv-info { justify-content:space-between; }
+.hv-context { font-weight:600; padding:.65rem 0; font-size:.94rem; }
+.hv-context .shiny-text-output { overflow-wrap:anywhere; }
+.hv-control { display:grid; grid-template-columns:auto minmax(140px,1fr) 116px auto;
+  padding:12px 20px; gap:20px; align-items:center; }
+.hv-control .form-group, .hv-control .shiny-input-container, .hv-control .checkbox { margin:0; width:auto; }
+.hv-control .control-label, .hv-control .checkbox { font-size:.9rem; font-weight:600; }
+.hv-control .checkbox label { display:flex; gap:8px; align-items:center; margin:0; }
+.hv-control .btn { padding:.55rem .85rem; }
+.hv-control .btn-default:not(.btn-primary) { color:var(--hsi-ink); background:var(--hsi-soft); border:1px solid var(--hsi-line); }
+.hv-control #play { min-width:85px; }
+.hv-control .irs { margin:-5px 0 0; }
+.hv-control .irs-bar, .hv-control .irs-single { background:#1565c0; }
+.hv-grid { display:grid; gap:18px; grid-template-columns:1.55fr 1fr; margin-top:18px; }
+.hv-panel { min-width:0; padding:0 18px 14px; }
+.hv-panel .card-header { margin:0 -18px 15px; padding:14px 18px; font-size:1.08rem; }
+.hv-panel .card-header .shiny-text-output {
+  color:var(--hsi-muted); font-weight:550; font-size:.92rem; }
+.hv-key { flex-wrap:wrap; justify-content:center; font-size:.84rem; margin-top:12px; color:var(--hsi-muted); }
+.hv-key i { display:inline-block; width:11px; height:11px; margin-right:5px; }
+.hv-key .hv-ramp { width:26%; height:12px; border-radius:3px; }
+#frame, #spectrum { border-radius:5px; overflow:hidden; }
+#frame { height:clamp(175px, 56vw, 396px)!important; cursor:crosshair; background:var(--hsi-soft); }
+.hv-aside { display:flex; flex-direction:column; }
+.hv-info { color:var(--hsi-muted); padding:10px 0; border-top:1px solid var(--hsi-line); font-size:.94rem; }
+.hv-info b { font-weight:650; color:var(--hsi-ink); }
+#support { margin-top:auto; padding-top:12px; }
+.hv-hint, details { color:var(--hsi-muted); font-size:.91rem; margin:14px 0 0; }
+details pre { margin-top:10px; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--hsi-paper); padding:1rem; }
+@media(max-width:1020px) {
+  .hv-control { grid-template-columns:1fr 1fr; gap:12px; }
+  .hv-grid { grid-template-columns:1fr; }
+  .hv-source { display:none; }
+}
+@media(max-width:570px) {
+  .hv-control { grid-template-columns:1fr 1fr; padding:12px; }
+  .hv-buttons, .hv-control .shiny-input-container:has(#position) { grid-column:1/-1; justify-content:center; }
+  .hv-panel .card-header { flex-wrap:wrap; gap:5px; font-size:1rem; }
+  .hv-control .btn { padding:.55rem .58rem; }
+  .hv-key { gap:6px; font-size:.8rem; }
+  .hv-info { font-size:.85rem; }
+  .hv-panel { padding-inline:12px; }
+  .hv-panel .card-header { margin-inline:-12px; padding:12px; }
+}
