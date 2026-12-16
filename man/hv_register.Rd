@@ -27,7 +27,7 @@ hv_proposal(block, track, slot, roi, layer, track_id, verified = FALSE)
 \item{radius}{Integer search radius in pixels. An optimum on its boundary is rejected.}
 \item{min_score}{Minimum patch correlation.}
 \item{min_margin}{Minimum separation from the runner-up.}
-\item{policy}{Strict evidence or explicitly exploratory diagnostics.}
+\item{policy}{Strict evidence by default. Where supported, explicitly request exploratory diagnostics or native-only descriptive support for stored instrument data.}
 \item{track}{An unchanged tracking result.}
 \item{slot}{One original one-based slot. For hv_seek an exact original frame key is also supported.}
 \item{roi}{An annotation ROI expressed in the block-local seed grid.}

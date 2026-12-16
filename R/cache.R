@@ -95,7 +95,7 @@
   x <- .src(h)
   # Resolve selectors and defaults before forming a content address.
   key <- .hash(list(
-    schema = "cache/v1",
+    schema = if (args$policy == "native") "cache/native-v1" else "cache/v1",
     interpretation = x$interpretation,
     slot = slot,
     args = args
@@ -156,7 +156,7 @@ hv_cache_walk <- function(
   bands = NULL,
   space = c("storage", "display"),
   values = c("native", "physical"),
-  policy = c("strict", "exploratory"),
+  policy = c("strict", "exploratory", "native"),
   disk_bytes = 1024^3
 ) {
   .need("rhdf5", "h5read")

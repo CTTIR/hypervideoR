@@ -109,6 +109,104 @@ Request `mode = "raw"` or `mode = "reflectance"` only when the intended
 reconstruction and reference evidence are known. A warning can leave
 strict support unresolved even when every stored sample is readable.
 
+## What can a warned observation measure?
+
+Use `hv_quality_report()` on the default read first. Each row represents
+one request. The word counts use spatial positions as their denominator.
+The support counts use row × column × band samples. An unknown sample
+has insufficient evidence. An excluded sample failed a known condition.
+Neither contributes to the default mean.
+
+A narrower question is the mean of the recorded numbers in a declared
+window. With current **tivis.r** or **cuvis.r**, request `policy = "native"`
+when reading the **stored spectral cube**. This option is unavailable for
+physical values, reconstructions, auxiliary imagery and memory arrays.
+Keep the default filter in `hv_roi_series()`. It uses only samples marked
+TRUE in that scope. The same choice in `hv_viewer()` labels the display
+and shows the reason for each frame.
+
+
+``` r
+compare_support <- function(h, slots = 1L) {
+  read <- function(policy) {
+    hv_read_block(h, slots, rows = 1:2, cols = 1:3, bands = 1:2,
+                  policy = policy)
+  }
+  joint <- read("strict")
+  stored <- read("native")
+  if (!identical(joint$values, stored$values) ||
+        !identical(joint$quality, stored$quality)) {
+    return("The source changed between reads. Reopen and verify the file.")
+  }
+  series <- hv_roi_series(stored, matrix(1, 2, 3), 1)
+  list(
+    strict = hv_quality_report(joint)[c("included", "excluded", "unknown")],
+    native = hv_quality_report(stored)[c(
+      "support_reason", "word_missing", "word_nonzero", "included"
+    )],
+    result = series[c("slot", "value", "coverage", "support_reason")]
+  )
+}
+
+if (ready && "tivis_numeric_support" %in% getNamespaceExports("tivis.r")) {
+  path <- tivis.r::tivis_example_file()
+  h <- hv_open(hv_source(path), path)
+  tryCatch(print(compare_support(h)), finally = hv_close(h))
+}
+#> $strict
+#>   included excluded unknown
+#> 1        0        0      12
+#>
+#> $native
+#>                   support_reason word_missing word_nonzero included
+#> 1 no_pixel_quality+ambient_clear            6            0       12
+#>
+#> $result
+#>   slot     value coverage                 support_reason
+#> 1    1 0.1147059        1 no_pixel_quality+ambient_clear
+```
+
+**Cubert.** The measurement word and the pixel plane have different scopes.
+For example, word 80 records temperature mismatches for the dark (16) and
+white (64) references. Word 2 reports poor reference quality. Neither
+warning proves the size or direction of the error. The native rule permits
+describing recorded numbers under reference warnings. It requires a zero
+pixel word, usable frame evidence, a supported band and a finite sample.
+A missing word or an unfamiliar bit cannot establish support. A warning
+that disappears after SDK processing does not qualify a measurement.
+Check `stored_flags` and `frame_flags` together. Where available, the
+reconstructed block retains `stored_quality` alongside the new `quality`.
+
+**TIVITA.** A delivered SpecCube position supplies no individual quality
+word. In native scope, finite values are counted without clipping negative
+values or values above one. The context distinguishes clear, warned,
+missing and incomplete acquisition logs. Malformed or conflicting records
+leave finite samples unresolved. A count of pixels affected by ambient
+light cannot locate those pixels. Do not select or correct them by guesswork.
+
+**Comparing frames.** First describe the entire requested region at the
+default coverage of one. If its support changes, a second estimate on the
+intersection of supported positions answers a different question. Report
+the original area and retained fraction together. For a registered, fixed
+grid, the following function keeps exactly the same coordinates across
+all selected bands and slots. A moving target needs a reviewed track.
+
+
+``` r
+fixed_grid <- function(b, band) {
+  keep <- apply(b$valid, c(1, 2), function(v) all(v %in% TRUE))
+  list(
+    original = length(keep), retained = sum(keep),
+    fraction = mean(keep), series = hv_roi_series(b, keep, band)
+  )
+}
+```
+
+Keep the series attributes with the frame table when calling `hv_events()`.
+An integral has native-value seconds as its unit. A single scan has no
+elapsed-time integral. These descriptions do not establish calibration,
+physiological validity or comparability between devices.
+
 ## Bound a recording read
 
 

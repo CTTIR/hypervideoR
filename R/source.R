@@ -382,7 +382,8 @@ hv_validate <- function(
     )
   }
   if (purpose == "physical") {
-    .physical(x$quantity, x$frames$frame_flags, policy)
+    flags <- c(x$frames$frame_flags, x$frames$stored_flags)
+    .physical(x$quantity, flags, policy)
   }
   invisible(TRUE)
 }

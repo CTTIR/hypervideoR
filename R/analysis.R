@@ -145,6 +145,7 @@ hv_track <- function(
   policy = c("strict", "exploratory")
 ) {
   policy <- match.arg(policy)
+  .analysis_scope(block, policy)
   d <- .block_shape(block)
   f <- block$frames
   .guard(
@@ -260,6 +261,8 @@ hv_track <- function(
     policy
   ))
   attr(out, "policy") <- policy
+  attr(out, "support") <- block$provenance$support
+  attr(out, "support_reason") <- f$support_reason
   attr(out, "source_product") <- block$provenance$product
   attr(out, "source_digest") <- .hash(block)
   attr(out, "motion_digest") <- .motion_hash(out)
@@ -274,7 +277,12 @@ hv_roi_series <- function(
   policy = c("strict", "exploratory")
 ) {
   policy <- match.arg(policy)
+  .analysis_scope(block, policy)
   d <- .block_shape(block)
+  .roi_series(block, weights, band, coverage, policy, d)
+}
+
+.roi_series <- function(block, weights, band, coverage, policy, d) {
   k <- .sel(band, d[3])
   .guard(
     length(k) == 1 &&
@@ -330,6 +338,10 @@ hv_roi_series <- function(
   attr(out, "analysis") <- list(
     product = block$provenance$product,
     unit = block$quantity$unit,
+    support = block$provenance$support,
+    support_reason = f$support_reason,
+    frame_flags = f$frame_flags,
+    stored_flags = f$stored_flags,
     band = block$bands[k, , drop = FALSE],
     policy = policy,
     coverage = coverage,
@@ -367,6 +379,17 @@ hv_events <- function(series, max_gap, threshold = NULL, baseline = NULL) {
     "Order the timed observations and specify a positive gap limit."
   )
   ok <- s$valid %in% TRUE & is.finite(s$value) & is.finite(s$time)
+  a <- attr(s, "analysis")
+  if (!is.null(s$support_scope) || !is.null(a$support)) {
+    .guard(
+      identical(a$support, .native_contract()) &&
+        identical(s$support_scope, rep("native", n)) &&
+        identical(a$unit, "native") &&
+        identical(a$support_reason, s$support_reason) &&
+        identical(a$frame_flags, s$frame_flags),
+      "quality", "Use a single intact native series."
+    )
+  }
   for (field in c("sequence_id", "clock_id")) {
     if (field %in% names(s)) {
       id <- unique(s[[field]])
@@ -512,7 +535,11 @@ hv_proposal <- function(
       layer = layer,
       source_frame_key = frame$frame_id,
       source_seed = track$frame_id[1],
-      policy = attr(track, "policy")
+      policy = attr(track, "policy"),
+      support = block$provenance$support,
+      support_reason = frame$support_reason,
+      frame_flags = frame$frame_flags,
+      stored_flags = frame$stored_flags
     )
   )
   list(records = list(record), transforms = stats::setNames(list(tx), id))

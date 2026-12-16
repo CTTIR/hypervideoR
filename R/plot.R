@@ -21,6 +21,10 @@
   ifelse(is.finite(nm), paste(nm, "nm"), paste("Band", b$bands$native_index[k]))
 }
 
+.plot_unit <- function(b) {
+  if (is.null(b$provenance$support)) b$quantity$unit else "native only"
+}
+
 .key <- function(limits, unit) {
   graphics::rasterImage(
     matrix(grDevices::hcl.colors(256, "Viridis"), 1),
@@ -67,7 +71,7 @@
       x, .91, paste("Slot", f$slot, " / ", detail), font = 2, cex = .95
     )
   }
-  .key(limits, b$quantity$unit)
+  .key(limits, .plot_unit(b))
   b$frames[j, , drop = FALSE]
 }
 
@@ -75,7 +79,7 @@
   d <- dim(block$values)
   idx <- seq_len(d[3])
   series <- lapply(idx, function(k) {
-    hv_roi_series(block, weights, k, coverage)
+    .roi_series(block, weights, k, coverage, "strict", d)
   })
   z <- do.call(rbind, lapply(series, function(s) s$value))
   valid <- do.call(rbind, lapply(series, function(s) {
@@ -97,7 +101,7 @@
     block$frames$slot[j], cex = .84
   )
   graphics::text(.57, .225, "Original slot", font = 2, cex = .88)
-  .key(limits, block$quantity$unit)
+  .key(limits, .plot_unit(block))
   list(value = z, valid = valid, frames = block$frames, bands = block$bands)
 }
 
@@ -111,7 +115,7 @@
   graphics::par(mar = c(3.6, 4.5, 1, 1), mgp = c(2.4, .6, 0), tcl = -.22)
   graphics::plot(
     s$time, s$value, xlab = "Elapsed time (s)",
-    ylab = paste(.band_label(block, k), "/", block$quantity$unit),
+    ylab = paste(.band_label(block, k), "/", .plot_unit(block)),
     ylim = limits, type = "n", las = 1, bty = "n", yaxs = "i"
   )
   missing <- which(!event$supported)

@@ -7,7 +7,7 @@ Read one slot at a time, retaining verified HDF5 chunks in the dedicated hypervi
 \usage{
 hv_cache_walk(h, directory, FUN, slots = NULL, rows = NULL, cols = NULL, bands = NULL,
     space = c("storage", "display"), values = c("native", "physical"), policy = c("strict",
-        "exploratory"), disk_bytes = 1024^3)
+        "exploratory", "native"), disk_bytes = 1024^3)
 }
 \arguments{
 \item{h}{An open process-local reader.}
@@ -19,7 +19,7 @@ hv_cache_walk(h, directory, FUN, slots = NULL, rows = NULL, cols = NULL, bands =
 \item{bands}{One-based native band positions.}
 \item{space}{Storage or declared display coordinates.}
 \item{values}{Stored encoding or one documented physical conversion.}
-\item{policy}{Strict evidence or explicitly exploratory diagnostics.}
+\item{policy}{Strict evidence by default. Where supported, explicitly request exploratory diagnostics or native-only descriptive support for stored instrument data.}
 \item{disk_bytes}{Maximum bytes of committed blocks after a successful operation. Allow extra room for one staged block.}
 }
 \value{

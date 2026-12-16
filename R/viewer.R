@@ -45,8 +45,10 @@ hv_viewer <- function(
   rows = NULL,
   cols = NULL,
   band = 1L,
-  max_gap = Inf
+  max_gap = Inf,
+  policy = c("strict", "native")
 ) {
+  policy <- match.arg(policy)
   .need("shiny", "shinyApp")
   .need("later", "later")
   .need("bslib", "input_dark_mode")
@@ -56,6 +58,10 @@ hv_viewer <- function(
     "Keep a reader open while using the viewer."
   )
   x <- .src(h)
+  .guard(
+    policy == "strict" || .stored_cube(x),
+    "quality", "Native support requires stored instrument cubes."
+  )
   .guard(
     is.numeric(limits) &&
       length(limits) == 2 &&
@@ -153,7 +159,7 @@ hv_viewer <- function(
     })
     block <- shiny::reactive({
       pos()
-      hv_view(cursor, rows = rr, cols = cc, bands = chosen())
+      hv_view(cursor, rows = rr, cols = cc, bands = chosen(), policy = policy)
     })
     shiny::observe({
       if (n > 1L) {
@@ -199,7 +205,13 @@ hv_viewer <- function(
         row("Eligible pixels", paste(sum(b$valid %in% TRUE), "/",
                                      length(b$valid))),
         row("Unknown pixels", sum(is.na(b$valid))),
-        row("Frame flags", f$frame_flags[pos()])
+        row("Frame flags", f$frame_flags[pos()]),
+        if (!is.null(f$stored_flags)) {
+          row("Stored flags", f$stored_flags[pos()])
+        },
+        if (policy == "native") {
+          row("Uncalibrated native only", b$frames$support_reason)
+        }
       )
     })
     shiny::observeEvent(input$pixel, {
@@ -280,7 +292,7 @@ hv_viewer <- function(
       k <- chosen()
       pos()
       p <- pixel()
-      b <- hv_view(cursor, rows = rr[p[1]], cols = cc[p[2]])
+      b <- hv_view(cursor, rows = rr[p[1]], cols = cc[p[2]], policy = policy)
       nm <- all(is.finite(b$bands$wavelength))
       axis <- if (nm) b$bands$wavelength else b$bands$native_index
       values <- as.numeric(b$values)

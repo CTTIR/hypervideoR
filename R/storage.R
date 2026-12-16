@@ -15,13 +15,19 @@
 .datasets <- function(b) {
   q <- b$quality
   q[is.na(q)] <- -1L
-  list(
+  datasets <- list(
     signal = .swap(b$values),
     quality = .swap(q),
     valid = .swap(.mask_words(b$valid)),
     spatial = .swap(.mask_words(b$spatial)),
     band_valid = .mask_words(b$band_valid)
   )
+  if (!is.null(b$stored_quality)) {
+    original <- b$stored_quality
+    original[is.na(original)] <- -1L
+    datasets$stored_quality <- .swap(original)
+  }
+  datasets
 }
 .store_hash <- function(x) {
   .hash(list(dim(x), as.numeric(x)))
@@ -44,6 +50,8 @@
       identical(d, dim(b$valid)) &&
       identical(dim(b$spatial), d[c(1, 2, 4)]) &&
       identical(dim(b$quality), dim(b$spatial)) &&
+      (is.null(b$stored_quality) ||
+         identical(dim(b$stored_quality), dim(b$quality))) &&
       identical(dim(b$band_valid), d[3:4]) &&
       nrow(b$frames) == d[4] &&
       nrow(b$bands) == d[3] &&
@@ -52,6 +60,7 @@
     "identity",
     "Inconsistent spectral block."
   )
+  .check_support(b)
   d
 }
 hv_write_block <- function(
@@ -112,6 +121,7 @@ hv_write_block <- function(
       key,
       signal = sigtype,
       quality = "H5T_STD_I32LE",
+      stored_quality = "H5T_STD_I32LE",
       "H5T_STD_U8LE"
     )
     ck <- switch(
@@ -164,6 +174,7 @@ hv_load_block <- function(path, expected = NULL, budget_bytes = 512 * 1024^2) {
   .guard(.text(path) && file.exists(path), "unavailable", "Missing HDF5 block.")
   ls <- rhdf5::h5ls(path, recursive = FALSE)
   names <- c("signal", "quality", "valid", "spatial", "band_valid")
+  if ("stored_quality" %in% ls$name) names <- c(names, "stored_quality")
   .guard(
     setequal(ls$name, c(names, "record_json", "typed_json", "commit_sha256")) &&
       all(ls$otype == "H5I_DATASET"),
@@ -225,6 +236,11 @@ hv_load_block <- function(path, expected = NULL, budget_bytes = 512 * 1024^2) {
     ),
     class = "hv_block"
   )
+  if (!is.null(a$stored_quality)) {
+    original <- .swap(a$stored_quality)
+    original[original < 0] <- NA_integer_
+    b$stored_quality <- original
+  }
   .block_shape(b)
   if (!is.null(expected)) {
     .guard(
@@ -291,6 +307,11 @@ hv_scan_series <- function(
     metadata = list(sources = scans),
     topology = "registered_scans"
   )
+  if (!is.null(first$frames$stored_flags)) {
+    v$frames$stored_flags <- unlist(lapply(scans, function(x) {
+      x$frames$stored_flags
+    }))
+  }
   v$frames$source_sha256 <- sha
   v$frames$frame_id <- vapply(
     scans,

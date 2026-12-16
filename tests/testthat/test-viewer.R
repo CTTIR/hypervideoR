@@ -15,6 +15,10 @@ test_that("viewer controls preserve the selected native pixel and axis", {
   h <- hv_open(x)
   on.exit(hv_close(h))
   expect_error(hv_viewer(h, c(5, 5)), class = "hv_profile")
+  expect_error(
+    hv_viewer(h, c(0, 100), policy = "native"),
+    class = "hv_quality"
+  )
   app <- hv_viewer(h, c(0, 100), rows = 2:3, cols = 2:4, max_gap = 120)
   expect_s3_class(app, "shiny.appobj")
   shiny::testServer(app$serverFuncSource(), {

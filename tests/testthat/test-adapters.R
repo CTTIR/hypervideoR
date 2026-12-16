@@ -22,7 +22,9 @@ test_that("scan windows recheck the sidecar and native layout at every read", {
   writeLines("scan one", p)
   writeLines("scan two", q)
   a <- array(1:24, c(3, 4, 2))
-  qc <- list(ambient = FALSE, log_status = "matched")
+  qc <- list(
+    ambient = FALSE, log_status = "matched", context = "ambient_clear"
+  )
   profile <- structure(
     list(
       height = 3L,
@@ -36,6 +38,14 @@ test_that("scan windows recheck the sidecar and native layout at every read", {
     class = "tivis_profile"
   )
   api <- list(
+    tivis_numeric_support = function(z, expected) {
+      expect_identical(z$qc, expected)
+      list(
+        valid = is.finite(z$data), spatial = matrix(TRUE, nrow(z$data), 4L),
+        calibrated = FALSE, context = qc$context, basis = "finite_native",
+        qc = qc
+      )
+    },
     tivis_profile = function(path, declaration) profile,
     tivis_read_window = function(path, r, c, b, profile, space = "storage") {
       if (space == "display") {
@@ -95,6 +105,28 @@ test_that("scan windows recheck the sidecar and native layout at every read", {
   expect_equal(repeat_values[, , , 1], a + 10)
   expect_equal(repeat_values[, , , 2], a)
   expect_true(.cache_source(g, 1))
+  native <- hv_read_block(g, policy = "native")
+  expect_true(all(native$valid))
+  expect_true(all(is.na(native$quality)))
+  expect_identical(native$quantity, .quantity())
+  expect_identical(
+    native$frames$support_reason, rep("no_pixel_quality+ambient_clear", 2)
+  )
+  w <- matrix(1, 3, 4)
+  series <- hv_roi_series(native, w, 1)
+  expect_equal(series$value, c(6.5, 16.5))
+  expect_equal(hv_events(series, 1)$mean, 11.5)
+  expect_identical(hv_events(series, 1)$analysis$support, .native_contract())
+  expect_error(hv_track(native, 1:3, 1:3, 1, policy = "exploratory"),
+               class = "hv_quality")
+  expect_error(hv_roi_series(native, w, 1, policy = "exploratory"),
+               class = "hv_quality")
+  series$support_scope[1] <- "other"
+  expect_error(hv_events(series, 1), class = "hv_quality")
+  expect_equal(hv_quality_report(native)$word_missing, c(12, 12))
+  expect_equal(.plot_unit(native), "native only")
+  native$valid[1] <- FALSE
+  expect_error(hv_quality_report(native), class = "hv_quality")
   qc$ambient <- TRUE
   expect_error(hv_open(x, p), class = "hv_identity")
   expect_error(hv_read_block(h), class = "hv_identity")
@@ -138,6 +170,17 @@ test_that("Cubert retains original slots and binds derived provenance", {
   status <- "ok"
   wl <- c(505, 670)
   api <- list(
+    cuvis_quality = function(flags, mask, domain) {
+      expect_identical(domain, "native")
+      list(
+        evidence = list(
+          contract = "cuvis-quality-v1", scope = "cube",
+          calibration_verified = FALSE
+        ),
+        eligible = mask == 0,
+        frame_reasons = if (flags == 2) "poor_reference"
+      )
+    },
     cuvis_is_initialized = function() initialized,
     cuvis_session = identity,
     cuvis_slot_index = function(s, sha) i,
@@ -169,10 +212,15 @@ test_that("Cubert retains original slots and binds derived provenance", {
         quality = matrix(0L, length(rr), length(cc)),
         status = status,
         channels = ch,
-        frame_flags = i$frame_flags[slot],
+        frame_flags = if (mode == "stored") i$frame_flags[slot] else 0L,
         wavelengths = wl,
+        before = list(measurement_flags = i$frame_flags[slot]),
         after = list(processing_mode = 2L),
-        provenance = list(mode = mode, revision = revision, slot = slot)
+        stored_quality = matrix(16L, length(rr), length(cc)),
+        provenance = list(
+          mode = mode, revision = revision, slot = slot,
+          stored_quality_status = "available"
+        )
       )
     }
   )
@@ -204,6 +252,32 @@ test_that("Cubert retains original slots and binds derived provenance", {
   on.exit(hv_close(h), add = TRUE)
   z <- hv_read_block(h, c(3, 1, 2, 3), 1, 2, 2)
   expect_equal(as.vector(z$values), c(316, 116, NA, 316))
+  b <- hv_read_block(h, c(3, 1, 2, 3), 1, 2, 2, policy = "native")
+  expect_identical(as.vector(b$valid), c(TRUE, TRUE, FALSE, TRUE))
+  expect_identical(b$values, z$values)
+  expect_identical(b$quality, z$quality)
+  expect_false(identical(b$provenance$product, z$provenance$product))
+  expect_identical(
+    b$frames$support_reason,
+    c("poor_reference", "no_frame_warning", "missing", "poor_reference")
+  )
+  expect_equal(hv_quality_report(b)$included, c(1, 1, 0, 1))
+  expect_equal(hv_quality_report(z)$unknown, c(1, 0, 0, 1))
+  expect_error(
+    hv_read_block(h, values = "physical", policy = "native"),
+    class = "hv_quality"
+  )
+  if (requireNamespace("rhdf5", quietly = TRUE)) {
+    cache <- tempfile()
+    dir.create(cache)
+    on.exit(unlink(cache, recursive = TRUE), add = TRUE)
+    obtain <- function(policy) {
+      hv_cache_walk(h, cache, hv_quality_report, slots = 3, policy = policy)
+    }
+    expect_false(obtain("native")$hit)
+    expect_false(obtain("strict")$hit)
+    expect_true(obtain("native")$hit)
+  }
   expect_identical(as.vector(z$valid), c(NA, TRUE, FALSE, NA))
   f <- hv_read_block(h, 1, 1, 2, 2, values = "physical")
   expect_equal(as.numeric(f$values), 116e-4)
@@ -221,7 +295,26 @@ test_that("Cubert retains original slots and binds derived provenance", {
   k <- hv_open(derived, p)
   on.exit(hv_close(k), add = TRUE)
   expect_error(.cache_source(k, 1), class = "hv_profile")
+  expect_error(hv_read_block(k, policy = "native"), class = "hv_quality")
   expect_equal(hv_read_block(k, 3)$values[3, 4, 2, 1], 324)
+  expect_equal(derived$frames$stored_flags[3], 2L)
+  expect_equal(derived$frames$frame_flags[3], 0L)
+  reprocessed <- hv_read_block(k, 3)
+  expect_true(all(reprocessed$stored_quality == 16L))
+  expect_true(all(reprocessed$quality == 0L))
+  expect_true(all(!reprocessed$valid))
+  expect_true(all(!hv_read_block(k, 1)$valid))
+  if (requireNamespace("rhdf5", quietly = TRUE)) {
+    path <- tempfile(fileext = ".h5")
+    on.exit(unlink(path), add = TRUE)
+    hv_write_block(reprocessed, path)
+    copy <- hv_load_block(path)
+    expect_identical(copy$stored_quality, reprocessed$stored_quality)
+    expect_equal(hv_quality_report(copy)$original_nonzero, 12)
+  }
+  expect_error(hv_validate(derived, "physical"), class = "hv_quality")
+  expect_error(hv_read_block(k, 3, values = "physical"), class = "hv_quality")
+  expect_error(hv_read_block(k, 3, policy = "native"), class = "hv_quality")
   expect_identical(hv_channel(k, 1, "rgb")$provenance$revision, "A")
   revision <- "B"
   expect_error(hv_read_block(k, 1), class = "hv_identity")

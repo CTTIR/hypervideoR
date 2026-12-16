@@ -17,17 +17,17 @@ mode="Read stored channels or explicitly request raw or reflectance reconstructi
 x="A sequence descriptor or, for inspection, an open reader.",h="An open process-local reader.",
 resolver="Local path or function resolving a content digest to a path. Supply a list for a scan series.",
 budget_bytes="Selection allocation guard in bytes. Native SDK working memory is additional.",
-purpose="Validation objective.", policy="Strict evidence or explicitly exploratory diagnostics.",
+purpose="Validation objective.", policy="Strict evidence by default. Where supported, explicitly request exploratory diagnostics or native-only descriptive support for stored instrument data.",
 slot="One original one-based slot.",key="A typed auxiliary channel name.",slots="Original one-based slot indices in request order.",
 rows="One-based row indices.",cols="One-based column indices.",bands="One-based native band positions.",
 space="Storage or declared display coordinates.",values="Stored encoding or one documented physical conversion.",
 FUN="A callback receiving one block. Return FALSE to cancel.",...="Additional block selection arguments.")
 chapters <- list(index=c("hv_source","hv_validate","hv_frame_index","hv_manifest","hv_time_axis","hv_segments","hv_capabilities"),
-                 access=c("hv_open","hv_close","hv_read_block","hv_walk","hv_channel"))
+                 access=c("hv_open","hv_close","hv_read_block","hv_walk","hv_channel","hv_quality_report"))
 description <- c(index="Index measured slots with original identity, capture clock and validity. An isolated scan has no elapsed time. Supply explicit evidence for any physical conversion. A source descriptor is immutable. Different file interpretations have distinct digests. Native inspection stays available with incomplete metadata.",
-access="Open a descriptor in the current process. The resolver is separate from the descriptor. Read windows with arbitrary selector order and repetitions. Pixel centres are zero-based in the returned transform. Nonuniform selections use explicit axis maps. FALSE denotes a known exclusion and NA denotes unverified support. The original acquisition and image words have separate meanings.")
+access="Open a descriptor in the current process. The resolver is separate from the descriptor. Read windows with arbitrary selector order and repetitions. Pixel centres are zero-based in the returned transform. Nonuniform selections use explicit axis maps. FALSE denotes a known exclusion and NA denotes unverified support. The original acquisition and image words have separate meanings. For stored instrument cubes only, policy = 'native' permits descriptive statistics in native units using cuvis_quality or tivis_numeric_support. Cubert requires eligible frame flags and zero pixel words. TIVITA reports finite delivered samples and retains the log context. This opt-in rule never establishes calibration. Use the default strict filter on these blocks for tracking and regional summaries. Inspect support_reason and retain the original quality evidence.")
 value <- c(index="A source descriptor, JSON inspection manifest without pixels or handles, a validation result, a slot table, elapsed seconds, a segment table or runtime availability by feature. Loading a namespace never qualifies a device.",
-access="An open handle, an invisible close result, a spectral block, iteration count or typed channel result. Block values and joint validity use row, column, band, slot order. Original slot rows are in selection order.")
+access="An open handle, an invisible close result, a spectral block, iteration count or typed channel result. Block values and joint validity use row, column, band, slot order. Original slot rows are in selection order. The quality report counts pixel words separately from included, excluded and unresolved band samples per request.")
 if(file.exists("tools/docs-extra.R"))source("tools/docs-extra.R")
 stopifnot(setequal(unlist(chapters),setdiff(f,c("hv_replay_queue","hv_example","hv_plot"))))
 for(i in names(chapters)){

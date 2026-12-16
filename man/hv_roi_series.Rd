@@ -14,7 +14,7 @@ hv_events(series, max_gap, threshold = NULL, baseline = NULL)
 \item{weights}{Native fractional coverage matrix or one such matrix per slot in a 3D array.}
 \item{band}{One measured band position. Use an endpoint-independent structural feature for tracking.}
 \item{coverage}{Minimum admissible fraction of requested area.}
-\item{policy}{Strict evidence or explicitly exploratory diagnostics.}
+\item{policy}{Strict evidence by default. Where supported, explicitly request exploratory diagnostics or native-only descriptive support for stored instrument data.}
 \item{series}{Chronological output of hv_roi_series.}
 \item{max_gap}{Maximum interval in seconds for continuous integration or replay.}
 \item{threshold}{Optional rising crossing level. No interpolation is assumed.}

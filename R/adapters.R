@@ -289,7 +289,7 @@ hv_close <- function(h) {
   }
   invisible(NULL)
 }
-.native <- function(h, s, r, c, b, space) {
+.native <- function(h, s, r, c, b, space, native = FALSE) {
   x <- .src(h)
   if (x$backend == "memory") {
     q <- x$payload$quality
@@ -300,7 +300,7 @@ hv_close <- function(h) {
     ))
   }
   if (x$backend == "series") {
-    return(.native(h$children[[s]], 1L, r, c, b, space))
+    return(.native(h$children[[s]], 1L, r, c, b, space, native))
   }
   .guard(
     identical(.stamp(h$path), h$stamp),
@@ -318,6 +318,7 @@ hv_close <- function(h) {
     )
     .check_qc(x, z$qc)
     return(list(
+      support = if (native) .scan_support(z, x$metadata$qc),
       values = z$data,
       quality = NULL,
       provenance = list(flags = z$flags, qc = z$qc)
@@ -345,7 +346,13 @@ hv_close <- function(h) {
     "identity",
     "Slot content or quality mismatch."
   )
-  list(values = z$values, quality = z$quality, provenance = z$provenance)
+  list(
+    support = if (native) .cube_support(z, dim(z$values)),
+    original = if (x$metadata$mode != "stored") {
+      .original_plane(z, x$frames$stored_flags[s])
+    },
+    values = z$values, quality = z$quality, provenance = z$provenance
+  )
 }
 hv_channel <- function(h, slot, key, rows = NULL, cols = NULL, bands = NULL) {
   x <- .src(h)
@@ -385,8 +392,17 @@ hv_channel <- function(h, slot, key, rows = NULL, cols = NULL, bands = NULL) {
     mode = x$metadata$mode
   )
   if (x$metadata$mode != "stored") {
+    # Support status is specific to the requested image, unlike the
+    # processing context. Compare the latter for auxiliary channels.
+    context <- function(p) {
+      if (key == "cube") return(p)
+      p$stored_quality_available <- p$stored_quality_status <- NULL
+      p
+    }
     .guard(
-      identical(ans$provenance, x$metadata$processing[[slot]]),
+      identical(
+        context(ans$provenance), context(x$metadata$processing[[slot]])
+      ),
       "identity",
       "Processing context changed."
     )

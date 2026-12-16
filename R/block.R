@@ -29,7 +29,7 @@ hv_read_block <- function(
   bands = NULL,
   space = c("storage", "display"),
   values = c("native", "physical"),
-  policy = c("strict", "exploratory"),
+  policy = c("strict", "exploratory", "native"),
   budget_bytes = NULL
 ) {
   .guard(inherits(h, "hv_reader"), "closed", "Open the source before reading.")
@@ -38,6 +38,13 @@ hv_read_block <- function(
   space <- match.arg(space)
   values <- match.arg(values)
   policy <- match.arg(policy)
+  native <- policy == "native"
+  if (native) {
+    .guard(
+      values == "native" && .stored_cube(x),
+      "quality", "Native support requires stored, unscaled instrument cubes."
+    )
+  }
   if (space == "display") {
     .guard(
       x$backend == "tivita" || x$backend == "memory",
@@ -63,14 +70,20 @@ hv_read_block <- function(
   )
   f <- x$frames[s, , drop = FALSE]
   f$request <- seq_along(s)
+  if (native) {
+    f$support_scope <- "native"
+    f$support_reason <- f$state
+  }
   q <- x$quantity
   if (values == "physical") {
-    .physical(q, f$frame_flags, policy)
+    .physical(q, c(f$frame_flags, f$stored_flags), policy)
   }
   signal <- array(NA_real_, size)
   words <- array(NA_integer_, size[c(1, 2, 4)])
   spatial <- array(NA, dim(words))
+  original <- NULL
   details <- vector("list", length(s))
+  valid <- array(FALSE, size)
   bv <- x$band_valid[b, s, drop = FALSE]
   for (slot in unique(s)) {
     jj <- which(s == slot)
@@ -78,7 +91,7 @@ hv_read_block <- function(
       spatial[, , jj] <- FALSE
       next
     }
-    z <- .native(h, slot, r, cx, b, space)
+    z <- .native(h, slot, r, cx, b, space, native)
     .guard(
       identical(as.integer(dim(z$values)[1:3]), size[1:3]),
       "profile",
@@ -90,24 +103,36 @@ hv_read_block <- function(
         words[, , j] <- z$quality
         spatial[, , j] <- z$quality == 0
       }
+      if (!is.null(z$original)) {
+        if (is.null(original)) original <- array(NA_integer_, dim(words))
+        original[, , j] <- z$original
+        spatial[, , j] <- spatial[, , j] & z$original == 0
+      }
+      if (native) {
+        f$support_reason[j] <- z$support$reason
+        spatial[, , j] <- z$support$spatial
+        valid[, , , j] <- z$support$valid
+      }
       details[j] <- list(z$provenance)
     }
   }
   if (values == "physical") {
     signal <- signal * q$gain + q$offset
     q$applied <- TRUE
+  } else if (native) {
+    q <- .quantity()
   } else {
     q$physical_unit <- q$unit
     q$unit <- "native"
   }
-  valid <- array(FALSE, size)
   for (j in seq_along(s)) {
-    frame_ok <- if (isTRUE(f$frame_flags[j] == 0)) TRUE else NA
+    flags <- c(f$frame_flags[j], f$stored_flags[j])
+    frame_ok <- if (isTRUE(all(flags == 0))) TRUE else NA
     for (k in seq_along(b)) {
       valid[, , k, j] <- spatial[, , j] &
         is.finite(signal[, , k, j]) &
         bv[k, j] &
-        frame_ok
+        (if (native) valid[, , k, j] else frame_ok)
     }
   }
   geometry <- .geometry(x, r, cx, space)
@@ -122,7 +147,8 @@ hv_read_block <- function(
     policy,
     details
   ))
-  structure(
+  if (native) product <- .hash(list(product, .native_contract()))
+  result <- structure(
     list(
       values = signal,
       valid = valid,
@@ -147,6 +173,12 @@ hv_read_block <- function(
     ),
     class = "hv_block"
   )
+  if (!is.null(original)) result$stored_quality <- original
+  if (native) {
+    result$provenance$support <- .native_contract()
+    result$provenance$support_digest <- .support_digest(result)
+  }
+  result
 }
 # Match the named callback argument used by base R.
 hv_walk <- function(h, FUN, slots = NULL, ...) {  # nolint: object_name_linter.

@@ -41,7 +41,7 @@ hv_capabilities()
 \item{mode}{Read stored channels or explicitly request raw or reflectance reconstruction.}
 \item{x}{A sequence descriptor or, for inspection, an open reader.}
 \item{purpose}{Validation objective.}
-\item{policy}{Strict evidence or explicitly exploratory diagnostics.}
+\item{policy}{Strict evidence by default. Where supported, explicitly request exploratory diagnostics or native-only descriptive support for stored instrument data.}
 }
 \value{
 A source descriptor, JSON inspection manifest without pixels or handles, a validation result, a slot table, elapsed seconds, a segment table or runtime availability by feature. Loading a namespace never qualifies a device.

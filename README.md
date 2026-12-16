@@ -155,6 +155,29 @@ only after closing the final reader. Restart R before using the SDK again.
 
 Declare the actual row order for the file profile. A display photo requires its own registration. Use `mode = "raw"` or `mode = "reflectance"` only to request an explicit SDK reconstruction. A stored read will refuse a missing cube. Reference warnings, unresolved support and absent clocks remain visible.
 
+### When a recording has warnings
+
+Start with `hv_quality_report(block)`. A readable value may still have
+unknown support. To measure only what the file contains, use current
+**cuvis.r** or **tivis.r** with a stored spectral source. For an open reader
+`h`, this example uses the same fixed window and checks every requested
+sample before reporting a mean.
+
+```r
+b <- hv_read_block(h, rows = 10:30, cols = 4:28, bands = 1,
+                   policy = "native")
+hv_quality_report(b)
+s <- hv_roi_series(b, matrix(1, 21, 25), band = 1)
+s[c("slot", "support_reason", "included", "coverage", "value")]
+```
+
+This opt-in calculation uses **uncalibrated native units**. A Cubert
+reference warning stays visible and nonzero pixel words never contribute.
+For TIVITA the report distinguishes missing pixel words from the finite
+samples delivered by the reader. A log warning applies to the acquisition.
+Consult the [native file guide](guides/native-files.md) before comparing
+regions or times. Keep the default strict read for quality-qualified work.
+
 ## Working with the suite
 
 The signal and joint validity arrays follow row, column, band, slot order. All selectors are one-based. Spatial transforms map zero-based pixel centres to the native grid. A repeated or irregular axis retains its exact lookup. A physical conversion requires identified units, gain and offset. Exclude unknown support for quantitative summaries and keep it available for inspection.

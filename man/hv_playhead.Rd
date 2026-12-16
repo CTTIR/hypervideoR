@@ -11,7 +11,8 @@ Seek by original frame key or one-based slot, suppress stale results and show di
 hv_playhead(h)
 hv_view(p, ticket = NULL, ...)
 hv_seek(p, slot)
-hv_viewer(h, limits, rows = NULL, cols = NULL, band = 1L, max_gap = Inf)
+hv_viewer(h, limits, rows = NULL, cols = NULL, band = 1L, max_gap = Inf, policy = c("strict",
+    "native"))
 }
 \arguments{
 \item{h}{An open process-local reader.}
@@ -24,6 +25,7 @@ hv_viewer(h, limits, rows = NULL, cols = NULL, band = 1L, max_gap = Inf)
 \item{cols}{One-based column indices.}
 \item{band}{One measured band position. Use an endpoint-independent structural feature for tracking.}
 \item{max_gap}{Maximum interval in seconds for continuous integration or replay.}
+\item{policy}{Strict evidence by default. Where supported, explicitly request exploratory diagnostics or native-only descriptive support for stored instrument data.}
 }
 \value{
 A process-local cursor, selected hv_block, invisible request ticket or Shiny application.
