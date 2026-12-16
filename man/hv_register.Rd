@@ -29,7 +29,7 @@ hv_proposal(block, track, slot, roi, layer, track_id, verified = FALSE)
 \item{min_margin}{Minimum separation from the runner-up.}
 \item{policy}{Strict evidence or explicitly exploratory diagnostics.}
 \item{track}{An unchanged tracking result.}
-\item{slot}{One original one-based slot.}
+\item{slot}{One original one-based slot. For hv_seek an exact original frame key is also supported.}
 \item{roi}{An annotation ROI expressed in the block-local seed grid.}
 \item{layer}{Annotation layer.}
 \item{track_id}{Pseudonymous trajectory key.}

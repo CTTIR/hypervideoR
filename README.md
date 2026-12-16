@@ -1,5 +1,8 @@
 # hypervideoR <picture class="cttir-readme-logo"><source class="cttir-logo-dark-source" media="(prefers-color-scheme: dark)" srcset="man/figures/logo-with-name-dark.png" /><img src="man/figures/logo-with-name.png" align="right" alt="hypervideoR logo" width="120" height="139" /></picture>
 
+[![R package checks](https://github.com/CTTIR/hypervideoR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/CTTIR/hypervideoR/actions/workflows/R-CMD-check.yaml)
+[![Coverage check](https://github.com/CTTIR/hypervideoR/actions/workflows/test-coverage.yaml/badge.svg)](https://github.com/CTTIR/hypervideoR/actions/workflows/test-coverage.yaml)
+
 **Recorded hyperspectral imaging in R**
 
 Inspect a single shot, a TIVITA scan or a sequence of Cubert measurements. Select spatial windows without losing the source clock, original frame identity, wavelength indices or unresolved quality. Part of the [CTTIR spectral imaging suite](https://github.com/CTTIR/hyperloom).
@@ -86,6 +89,7 @@ Unverified SDK reconstructions are excluded from reuse.
 
 The fixed scale stays the same as the recording plays. Select a pixel for
 its spectrum, turn on the quality overlay or step through the original slots.
+Outside the input controls, the arrow keys step and the space bar toggles playback.
 Playback uses measured intervals and pauses at a discontinuity. The dataset
 remains available to the analysis even if the display falls behind.
 

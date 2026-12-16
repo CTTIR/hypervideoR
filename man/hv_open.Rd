@@ -31,7 +31,7 @@ hv_channel(h, slot, key, rows = NULL, cols = NULL, bands = NULL)
 \item{policy}{Strict evidence or explicitly exploratory diagnostics.}
 \item{FUN}{A callback receiving one block. Return FALSE to cancel.}
 \item{...}{Additional block selection arguments.}
-\item{slot}{One original one-based slot.}
+\item{slot}{One original one-based slot. For hv_seek an exact original frame key is also supported.}
 \item{key}{A typed auxiliary channel name.}
 }
 \value{

@@ -8,3 +8,5 @@
 ^docs$
 ^pkgdown$
 ^tools/build-help\.R$
+^CONTRIBUTING\.md$
+^\.lintr$

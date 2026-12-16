@@ -5,7 +5,7 @@
 \alias{hv_viewer}
 \title{Spectral playback}
 \description{
-Step among original slots, suppress stale results and show diagnostic native bands, flag overlays, and a linked pixel spectrum. Viewer controls use measured frame intervals and pause at discontinuities. Actual playback can be slower than acquisition. Keep the reader open for the life of the application.
+Seek by original frame key or one-based slot, suppress stale results and show diagnostic native bands, flag overlays, and a linked pixel spectrum. Viewer controls use measured frame intervals and pause at discontinuities. Use the left and right arrow keys to step and space to play or pause outside input controls. Actual playback can be slower than acquisition. Keep the reader open for the life of the application.
 }
 \usage{
 hv_playhead(h)
@@ -18,7 +18,7 @@ hv_viewer(h, limits, rows = NULL, cols = NULL, band = 1L, max_gap = Inf)
 \item{p}{A playhead tied to an open reader.}
 \item{ticket}{Revision returned by hv_seek, or NULL for current.}
 \item{...}{Additional block selection arguments.}
-\item{slot}{One original one-based slot.}
+\item{slot}{One original one-based slot. For hv_seek an exact original frame key is also supported.}
 \item{limits}{Two fixed native display limits. Values outside are clipped only for presentation.}
 \item{rows}{One-based row indices.}
 \item{cols}{One-based column indices.}

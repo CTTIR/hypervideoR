@@ -1,0 +1,67 @@
+test_that("viewer controls preserve the selected native pixel and axis", {
+  skip_if_not_installed("shiny")
+  skip_if_not_installed("later")
+  a <- array(1:72, c(3, 4, 2, 3))
+  q <- array(0L, c(3, 4, 3))
+  q[2, 4, 1] <- 24L
+  x <- hv_source(
+    a,
+    ticks = c(0, 60000, 720000),
+    wavelengths = c(505, 670),
+    quality = q,
+    frame_flags = 0:2
+  )
+  h <- hv_open(x)
+  on.exit(hv_close(h))
+  expect_error(hv_viewer(h, c(5, 5)), class = "hv_profile")
+  app <- hv_viewer(h, c(0, 100), rows = 2:3, cols = 2:4, max_gap = 120)
+  expect_s3_class(app, "shiny.appobj")
+  shiny::testServer(app$serverFuncSource(), {
+    session$setInputs(position = 1, band = 2, qc = TRUE)
+    expect_match(output$state, "Slot 1 of 3")
+    expect_match(output$state, "670")
+    expect_match(output$state, "Eligible 5")
+    expect_match(output$state, "Fixed native limits 0 to 100")
+    expect_equal(block()$values[1, 3, 1, 1], a[2, 4, 2, 1])
+    expect_true(is.list(output$frame))
+    expect_true(is.list(output$spectrum))
+    session$setInputs(pixel = list(x = 3, y = 1))
+    expect_match(output$state, "Row 2 column 4")
+    session$setInputs(pixel = list(x = 9, y = -1))
+    expect_match(output$state, "Row 2 column 4")
+    session$setInputs(prev = 1)
+    expect_equal(pos(), 1L)
+    session$setInputs(play = 1)
+    expect_true(playing())
+    session$setInputs(nextSlot = 1)
+    expect_false(playing())
+    expect_match(output$state, "Slot 2 of 3")
+    expect_match(output$state, "unknown 6")
+    session$setInputs(play = 2)
+    expect_false(playing())
+    expect_equal(pos(), 2L)
+    session$setInputs(position = 3, band = 1)
+    expect_match(output$state, "Slot 3 of 3")
+    expect_match(output$state, "505")
+    expect_match(output$state, "Row 2 column 4")
+    session$setInputs(play = 3)
+    expect_false(playing())
+    session$setInputs(prev = 2)
+    expect_match(output$state, "Slot 2 of 3")
+  })
+})
+
+test_that("single scan viewer keeps an unknown wavelength unresolved", {
+  skip_if_not_installed("shiny")
+  skip_if_not_installed("later")
+  h <- hv_open(hv_source(array(1:8, c(2, 2, 2))))
+  on.exit(hv_close(h))
+  app <- hv_viewer(h, c(0, 9))
+  shiny::testServer(app$serverFuncSource(), {
+    session$setInputs(band = 1, qc = TRUE)
+    expect_match(output$state, "Slot 1 of 1")
+    expect_match(output$state, "unknown 4")
+    expect_true(is.na(block()$bands$wavelength))
+    expect_true(is.list(output$spectrum))
+  })
+})

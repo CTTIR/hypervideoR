@@ -22,4 +22,5 @@ for(mode in c("","-dark")) for(ext in c(".png",".svg")) {
                       file.path(out,paste0("logo-with-name",mode,ext)),overwrite=TRUE))
 }
 file.copy(file.path(dst,"icon-128.png"),out,overwrite=TRUE)
+stopifnot(file.copy(file.path(out,"logo-with-name.png"),file.path(out,"logo.png"),overwrite=TRUE))
 unlink(dst,recursive=TRUE)
