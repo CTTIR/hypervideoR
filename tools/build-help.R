@@ -29,7 +29,7 @@ access="Open a descriptor in the current process. The resolver is separate from 
 value <- c(index="A source descriptor, JSON inspection manifest without pixels or handles, a validation result, a slot table, elapsed seconds, a segment table or runtime availability by feature. Loading a namespace never qualifies a device.",
 access="An open handle, an invisible close result, a spectral block, iteration count or typed channel result. Block values and joint validity use row, column, band, slot order. Original slot rows are in selection order.")
 if(file.exists("tools/docs-extra.R"))source("tools/docs-extra.R")
-stopifnot(setequal(unlist(chapters),setdiff(f,"hv_replay_queue")))
+stopifnot(setequal(unlist(chapters),setdiff(f,c("hv_replay_queue","hv_example","hv_plot"))))
 for(i in names(chapters)){
  fn <- chapters[[i]]
  docs <- paste0("\\alias{",fn,"}")

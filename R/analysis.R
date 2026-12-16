@@ -345,6 +345,9 @@ hv_events <- function(series, max_gap, threshold = NULL, baseline = NULL) {
     is.data.frame(s) &&
       n >= 2 &&
       is.logical(s$valid) &&
+      length(s$valid) == n &&
+      length(s$value) == n &&
+      length(s$time) == n &&
       is.numeric(s$value) &&
       is.numeric(s$time) &&
       is.numeric(s$slot) &&
@@ -356,6 +359,7 @@ hv_events <- function(series, max_gap, threshold = NULL, baseline = NULL) {
       all(is.finite(s$segment)) &&
       all(diff(s$segment) >= 0) &&
       .monotone(s$time[is.finite(s$time)]) &&
+      is.numeric(max_gap) &&
       length(max_gap) == 1 &&
       is.finite(max_gap) &&
       max_gap > 0,
@@ -363,6 +367,17 @@ hv_events <- function(series, max_gap, threshold = NULL, baseline = NULL) {
     "Order the timed observations and specify a positive gap limit."
   )
   ok <- s$valid %in% TRUE & is.finite(s$value) & is.finite(s$time)
+  for (field in c("sequence_id", "clock_id")) {
+    if (field %in% names(s)) {
+      id <- unique(s[[field]])
+      .guard(
+        length(id) == 1L && !anyNA(id) && nzchar(trimws(as.character(id))),
+        "time",
+        "Use one identified sequence and clock per event analysis."
+      )
+    }
+  }
+  if ("state" %in% names(s)) ok <- ok & s$state %in% "present"
   y <- s$value
   if (!is.null(baseline)) {
     .guard(
@@ -374,8 +389,11 @@ hv_events <- function(series, max_gap, threshold = NULL, baseline = NULL) {
     .guard(length(k) > 0, "quality", "No supported baseline.")
     .guard(
       k[1] == 1L &&
-        all(s$valid[seq_len(max(k))] %in% TRUE) &&
+        all(abs(range(s$time[k]) - baseline) <= 1e-10) &&
+        all(ok[seq_len(max(k))]) &&
         length(unique(s$segment[k])) == 1L &&
+        (!"break_before" %in% names(s) ||
+           all(s$break_before[k[-1]] %in% FALSE)) &&
         all(diff(s$slot[k]) == 1) &&
         all(diff(s$time[k]) <= max_gap),
       "time",
@@ -391,6 +409,9 @@ hv_events <- function(series, max_gap, threshold = NULL, baseline = NULL) {
     diff(s$segment) == 0 &
     diff(s$slot) == 1
   take[is.na(take)] <- FALSE
+  if ("break_before" %in% names(s)) {
+    take <- take & s$break_before[-1] %in% FALSE
+  }
   duration <- sum(dt[take])
   area <- if (any(take)) sum((y[-1] + y[-n])[take] * dt[take] / 2) else NA_real_
   status <- "not_requested"

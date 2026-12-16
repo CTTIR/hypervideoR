@@ -10,3 +10,7 @@
 * Estimate supported ROI trajectories and report censored crossings.
 * Reuse checked native slots within a disk budget, reject inconsistent
   metadata and bind motion proposals to the original signal and grid.
+* Reproduce a moving synthetic target with an independent spectral pulse.
+  Compare fixed-scale frames, band maps and gap-aware regional trajectories.
+* Reject mixed sequence and clock identities in event summaries and require
+  measured, continuous baseline endpoints.
