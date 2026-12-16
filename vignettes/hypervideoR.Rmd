@@ -155,6 +155,26 @@ The viewer connects adjacent eligible measurements and marks excluded or
 unresolved values separately. Turning off the overlay exposes the underlying
 image for inspection. It leaves all analysis masks unchanged.
 
+## Check the support behind the peak
+
+At the pulse centre, compare the central region with the whole detector.
+Keep unknown pixels separate from rejected ones. The quality map spans
+17 bands per pixel, so a pixel count and a sample count answer different
+questions.
+
+```{r audit-peak}
+q <- hv_quality_report(b)
+q[q$slot == 9, c("pixels", "samples", "included", "excluded", "unknown")]
+state <- b$valid[, , 7, 9]
+table(region = ifelse(w > 0, "central", "outside"),
+      status = ifelse(is.na(state), "unknown",
+                      ifelse(state, "included", "excluded")))
+```
+
+In this example every central pixel is supported. A change to the region
+would also change the population behind the trace. Save the region and
+the quality counts with the peak.
+
 ## Continue with a specific question
 
 | Question | Worked example |

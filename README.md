@@ -31,7 +31,14 @@ The example runs without vendor software. For native files use
 [tivis.r](https://github.com/CTTIR/tivis.r) or
 [cuvis.r](https://github.com/CTTIR/cuvis.r) with its linked SDK.
 The [hyperloom](https://github.com/CTTIR/hyperloom) metapackage installs
-the core imaging suite. Check local features with `hv_capabilities()`.
+all nine members. Attach them with `library(hyperloom)` or use the
+individual namespaces. Check local features with `hv_capabilities()`.
+
+For exchange, save `b$provenance$product` and use
+`hv_validate_block(b, expected)` before analysis. Re-read older native
+blocks once to bind their data, band evidence and geometry to the quality
+record. A nominal TIVITA grid belongs in `nominal_nm` with explicit
+profile evidence. Never infer measured centres from a band count.
 
 ## Quickstart
 

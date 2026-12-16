@@ -323,6 +323,17 @@ hv_source <- function(
     frame_flags = frame_flags,
     .clock(.ticks(ticks, n), tick_seconds, as.character(clock_id), states)
   )
+  bands <- data.frame(native_index = seq_len(d[3]), wavelength = wavelengths)
+  bands$wavelength_evidence <- ifelse(
+    is.na(wavelengths), "unavailable",
+    if (backend == "cuvis") "device" else "caller_declared"
+  )
+  if (backend == "tivita" &&
+        identical(profile$evidence$wavelengths, "nominal")) {
+    bands$nominal_nm <- wavelengths
+    bands$wavelength <- NA_real_
+    bands$wavelength_evidence <- "nominal"
+  }
   .seal(list(
     schema = "hsi/v1",
     backend = backend,
@@ -332,7 +343,7 @@ hv_source <- function(
     shape = as.integer(d),
     profile = profile,
     frames = frames,
-    bands = data.frame(native_index = seq_len(d[3]), wavelength = wavelengths),
+    bands = bands,
     band_valid = band_valid,
     quantity = quantity,
     tick_seconds = tick_seconds,

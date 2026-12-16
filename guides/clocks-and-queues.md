@@ -168,3 +168,32 @@ An interrupted or unknown item is absent from the delivery evidence.
 Keep that status separate from a pixel exclusion and preserve the original
 source record. These simulated lags do not measure SDK throughput, device
 latency or clock synchronisation on hardware.
+
+## Size a buffer against a latency budget
+
+Compare four queue sizes with the same arrivals and service times.
+For an inspection task, a completed frame can still arrive too late.
+Count frames delivered within half a second and keep rejected frames
+in the denominator.
+
+
+``` r
+capacity <- c(1L, 2L, 4L, 8L)
+rates <- vapply(capacity, function(n) {
+  slots <- hv_replay_queue(x, arrival, service = .31, capacity = n,
+                           policy = "reject_new")$slots
+  delivered <- slots$status == "delivered"
+  c(delivered = mean(delivered),
+    on_time = mean(delivered & slots$lag <= .5))
+}, numeric(2))
+data.frame(capacity, t(round(rates, 3)))
+#>   capacity delivered on_time
+#> 1        1     0.706   0.294
+#> 2        2     0.765   0.118
+#> 3        4     0.882   0.118
+#> 4        8     1.000   0.118
+```
+
+A larger queue can improve completion while leaving the number of timely
+updates unchanged. For quantitative replay, keep a separate record of
+every original slot and its disposition.

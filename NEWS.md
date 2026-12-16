@@ -1,3 +1,10 @@
+# hypervideoR (development version)
+
+* Bind native samples, band evidence and geometry to the quality record.
+  Verify selections with `hv_validate_block()` and rebuild earlier native caches.
+* Keep explicitly nominal TIVITA centres separate from the measured axis.
+* Add paired motion, duration, coverage, handoff and latency examples.
+
 # hypervideoR 0.1.0
 
 * Inspect acquisition-bound references with `hv_calibration_audit()`.

@@ -236,6 +236,7 @@ hv_reference_block <- function(
   out$uncertainty <- array(y$std, c(d, 1L))
   out$spatial <- array(y$spatial, c(d[1:2], 1L))
   out$bands$wavelength <- z$wavelengths
+  out$bands$wavelength_evidence <- "reference"
   out$bands$uncertainty_nm <- reference$uncertainty_nm[b]
   out$frames$calibration_id <- reference$id
   out$quantity <- list(
