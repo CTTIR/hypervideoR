@@ -1,5 +1,10 @@
 # hypervideoR 0.1.0
 
+* Inspect acquisition-bound references with `hv_calibration_audit()`.
+  Use `hv_quality_layout()` only for independently verified Cubert grids.
+* Carry reviewed TIVITA scale and raw panel results with their standard
+  uncertainties through HDF5, region summaries and companion packages.
+
 * Audit support per requested slot with `hv_quality_report()`. Opt into
   descriptive native values for stored instrument cubes, with scope,
   reasons and unknowns retained during analysis and exchange.

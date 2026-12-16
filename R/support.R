@@ -108,7 +108,9 @@
 hv_quality_report <- function(block) {
   d <- .block_shape(block)
   f <- block$frames
-  f$scope <- if (is.null(f$support_scope)) {
+  f$scope <- if (!is.null(block$provenance$calibration)) {
+    "reference"
+  } else if (is.null(f$support_scope)) {
     "joint"
   } else {
     f$support_scope

@@ -347,6 +347,9 @@ hv_roi_series <- function(
     coverage = coverage,
     weight_digest = .hash(weights)
   )
+  if (!is.null(block$provenance$calibration)) {
+    attr(out, "analysis")$calibration <- block$provenance$calibration
+  }
   out
 }
 

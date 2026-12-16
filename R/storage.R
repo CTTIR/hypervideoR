@@ -27,6 +27,7 @@
     original[is.na(original)] <- -1L
     datasets$stored_quality <- .swap(original)
   }
+  if (!is.null(b$uncertainty)) datasets$uncertainty <- .swap(b$uncertainty)
   datasets
 }
 .store_hash <- function(x) {
@@ -61,6 +62,12 @@
     "Inconsistent spectral block."
   )
   .check_support(b)
+  if (
+    !is.null(b$uncertainty) || !is.null(b$provenance$calibration) ||
+      !is.null(b$frames$calibration_id)
+  ) {
+    hv_validate_calibration(b)
+  }
   d
 }
 hv_write_block <- function(
@@ -120,6 +127,7 @@ hv_write_block <- function(
     type <- switch(
       key,
       signal = sigtype,
+      uncertainty = "H5T_IEEE_F64LE",
       quality = "H5T_STD_I32LE",
       stored_quality = "H5T_STD_I32LE",
       "H5T_STD_U8LE"
@@ -175,6 +183,7 @@ hv_load_block <- function(path, expected = NULL, budget_bytes = 512 * 1024^2) {
   ls <- rhdf5::h5ls(path, recursive = FALSE)
   names <- c("signal", "quality", "valid", "spatial", "band_valid")
   if ("stored_quality" %in% ls$name) names <- c(names, "stored_quality")
+  if ("uncertainty" %in% ls$name) names <- c(names, "uncertainty")
   .guard(
     setequal(ls$name, c(names, "record_json", "typed_json", "commit_sha256")) &&
       all(ls$otype == "H5I_DATASET"),
@@ -241,6 +250,7 @@ hv_load_block <- function(path, expected = NULL, budget_bytes = 512 * 1024^2) {
     original[original < 0] <- NA_integer_
     b$stored_quality <- original
   }
+  if (!is.null(a$uncertainty)) b$uncertainty <- .swap(a$uncertainty)
   .block_shape(b)
   if (!is.null(expected)) {
     .guard(

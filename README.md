@@ -188,6 +188,16 @@ samples delivered by the reader. A log warning applies to the acquisition.
 Consult the [native file guide](guides/native-files.md) before comparing
 regions or times. Keep the default strict read for quality-qualified work.
 
+### Check references before interpreting a change
+
+[Inspect the calibration evidence](guides/native-files.md#check-the-calibration-evidence)
+with `hv_calibration_audit()`. A processing context may accept a reference
+and still report different values from the original recording. Verify the
+detector geometry independently before aligning a Cubert quality plane.
+For a TIVITA scan with an externally reviewed reference certificate,
+`hv_reference_block()` keeps standard uncertainties beside the values.
+An unverified scan retains its existing native and strict access rules.
+
 ## Working with the suite
 
 The signal and joint validity arrays follow row, column, band, slot order. All selectors are one-based. Spatial transforms map zero-based pixel centres to the native grid. A repeated or irregular axis retains its exact lookup. A physical conversion requires identified units, gain and offset. Exclude unknown support for quantitative summaries and keep it available for inspection.

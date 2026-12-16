@@ -12,7 +12,8 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
 Imports: cli (>= 3.0.0), digest, jsonlite
-Suggests: testthat (>= 3.2.0), cuvis.r, tivis.r, rhdf5, shiny, later,
+Suggests: testthat (>= 3.2.0), cuvis.r, tivis.r, hyperspectR, rhdf5,
+    shiny, later,
     knitr, rmarkdown, bslib (>= 0.6.2)
 VignetteBuilder: knitr
 Config/testthat/edition: 3

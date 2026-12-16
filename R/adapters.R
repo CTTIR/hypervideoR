@@ -324,15 +324,7 @@ hv_close <- function(h) {
       provenance = list(flags = z$flags, qc = z$qc)
     ))
   }
-  z <- .reader_api("cuvis.r", "cuvis_read_slot")(
-    h$session,
-    s,
-    x$stream,
-    r,
-    c,
-    b,
-    mode = x$metadata$mode
-  )
+  z <- .layout_slot(h, s, x$stream, r, c, b)
   if (x$metadata$mode != "stored") {
     .guard(
       identical(z$provenance, x$metadata$processing[[s]]),
@@ -382,15 +374,7 @@ hv_channel <- function(h, slot, key, rows = NULL, cols = NULL, bands = NULL) {
       "Channel exceeds the reader budget."
     )
   }
-  ans <- .reader_api("cuvis.r", "cuvis_read_slot")(
-    h$session,
-    slot,
-    key,
-    rows,
-    cols,
-    bands,
-    mode = x$metadata$mode
-  )
+  ans <- .layout_slot(h, slot, key, rows, cols, bands)
   if (x$metadata$mode != "stored") {
     # Support status is specific to the requested image, unlike the
     # processing context. Compare the latter for auxiliary channels.
