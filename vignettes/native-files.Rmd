@@ -64,9 +64,11 @@ source manifest locally. It may contain sensitive acquisition information.
 
 ## Read a TIVITA scan
 
-Use **tivis.r** for the scan header and native windows. The following
-function returns storage coordinates unless you explicitly request display
-coordinates and supply a verified row order.
+Use **tivis.r** for the scan header and native windows. This example needs
+the window and profile functions from the current reader. If an older
+installation lacks them, install the current [tivis.r](https://github.com/CTTIR/tivis.r)
+before working with native files. The function returns storage coordinates
+unless you request display coordinates and supply a verified row order.
 
 ```{r scan}
 read_scan <- function(path, profile = list(), space = "storage") {
@@ -75,10 +77,15 @@ read_scan <- function(path, profile = list(), space = "storage") {
   on.exit(hv_close(h))
   hv_read_block(h, rows = 1:2, cols = 1:3, bands = 1:2, space = space)
 }
-if (requireNamespace("tivis.r", quietly = TRUE)) {
+required <- c("tivis_read_window", "tivis_profile", "tivis_example_file")
+ready <- requireNamespace("tivis.r", quietly = TRUE) &&
+  all(required %in% getNamespaceExports("tivis.r"))
+if (ready) {
   scan <- read_scan(tivis.r::tivis_example_file())
   print(dim(scan$values))
   print(scan$frames[c("slot", "time", "timing_quality")])
+} else {
+  message("Install current tivis.r to run the optional scan example.")
 }
 ```
 
@@ -94,18 +101,17 @@ times.
 
 ## Open Cubert through cuvis.r
 
-Use a fresh R process with **cuvis.r** and its linked SDK. The function
-owns that SDK session, so it closes the reader before shutdown. Call it
-with the actual recording path. An archive or text pointer must first
-resolve to the original measurement file.
+Use **cuvis.r** with its linked SDK. Initialise the SDK once in a fresh R
+process and keep it active for every recording you intend to inspect.
+Close each reader after use. An archive or text pointer must first resolve
+to the original measurement file.
 
 ```{r cubert}
 read_recording <- function(path, slots = 1L, mode = "stored") {
-  cuvis.r::cuvis_init()
-  on.exit(cuvis.r::cuvis_shutdown())
+  if (!cuvis.r::cuvis_is_initialized()) cuvis.r::cuvis_init()
   x <- hv_source(path, mode = mode)
   h <- hv_open(x, path)
-  on.exit(hv_close(h), add = TRUE, after = FALSE)
+  on.exit(hv_close(h))
   f <- hv_frame_index(x)
   tile <- hv_read_block(h, slots = slots, rows = 1:8, cols = 1:12)
   list(index = f, block = tile)
@@ -117,6 +123,10 @@ rec <- read_recording(Sys.getenv("CUVIS_RECORDING"))
 head(rec$index[c("slot", "time", "state", "frame_flags")])
 table(rec$block$valid, useNA = "always")
 ```
+
+You can call this function repeatedly in the same R process. Call
+`cuvis.r::cuvis_shutdown()` **once, after the last reader closes**.
+Restart R before initialising the SDK again after shutdown.
 
 A stored single shot uses one slot. For a recording, choose original slots
 after inspecting the index. Use `hv_channel(h, slot, key)` while the reader

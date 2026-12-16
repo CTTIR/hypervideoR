@@ -142,14 +142,16 @@ scan_tile <- function(path) {
 }
 
 recording_tile <- function(path) {
-  cuvis.r::cuvis_init()
-  on.exit(cuvis.r::cuvis_shutdown())
+  if (!cuvis.r::cuvis_is_initialized()) cuvis.r::cuvis_init()
   x <- hv_source(path)
   h <- hv_open(x, path)
-  on.exit(hv_close(h), add = TRUE, after = FALSE)
+  on.exit(hv_close(h))
   hv_read_block(h, slots = 1L, rows = 10:30, cols = 4:28)
 }
 ```
+
+Keep the SDK active between Cubert reads. Call `cuvis.r::cuvis_shutdown()`
+only after closing the final reader. Restart R before using the SDK again.
 
 Declare the actual row order for the file profile. A display photo requires its own registration. Use `mode = "raw"` or `mode = "reflectance"` only to request an explicit SDK reconstruction. A stored read will refuse a missing cube. Reference warnings, unresolved support and absent clocks remain visible.
 
