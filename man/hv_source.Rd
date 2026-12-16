@@ -32,7 +32,7 @@ hv_capabilities()
 \item{quality}{Optional native integer quality codes by row, column and slot.}
 \item{frame_flags}{One measurement word per slot. Missing quality remains unknown.}
 \item{quantity}{Encoding list with domain, physical unit, scalar gain, offset and applied state.}
-\item{wavelengths}{Native band centres in nm, when established.}
+\item{wavelengths}{Positive finite band centres in nm or NA for unknown centres. An explicit TIVITA evidence label of nominal stores centres in nominal_nm, while unavailable withholds the axis.}
 \item{band_valid}{Logical band by slot matrix.}
 \item{states}{One state per slot, present, missing, error or unavailable.}
 \item{clock_id}{Declared continuity group per slot.}

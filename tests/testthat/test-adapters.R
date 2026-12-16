@@ -75,6 +75,10 @@ test_that("scan windows recheck the sidecar and native layout at every read", {
   expect_identical(nominal$bands$nominal_nm, c(505, 670))
   expect_true(all(nominal$bands$wavelength_evidence == "nominal"))
   expect_true(all(y$bands$wavelength_evidence == "caller_declared"))
+  grid$evidence$wavelengths <- "unavailable"
+  withheld <- hv_source(q, profile = grid)
+  expect_true(all(is.na(withheld$bands$wavelength)))
+  expect_true(all(withheld$bands$wavelength_evidence == "unavailable"))
   expect_identical(x$topology, "single_scan")
   expect_identical(x$quantity$gain, 0.01)
   expect_error(hv_open(x, q), class = "hv_identity")

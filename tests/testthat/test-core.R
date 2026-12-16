@@ -1,3 +1,13 @@
+test_that("an absent centre differs from an impossible wavelength", {
+  signal <- array(1:4, c(1, 2, 2))
+  for (v in list(c(0, 550), c(NaN, 550), c(510, Inf), matrix(1:2))) {
+    expect_error(hv_source(signal, wavelengths = v), class = "hv_profile")
+  }
+  x <- hv_source(signal, wavelengths = c(NA_real_, 550))
+  expect_identical(x$bands$wavelength_evidence,
+                   c("unavailable", "caller_declared"))
+})
+
 test_that("clock failures and typed identity survive filtering", {
   x <- hv_source(
     array(1:24, c(2, 3, 1, 4)),
