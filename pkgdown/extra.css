@@ -1,0 +1,23 @@
+/* Scientific figure colours encode measured or fitted values. Preserve the
+   rendered colours when the surrounding documentation changes colour mode. */
+html[data-bs-theme] img.r-plt,
+html[data-bs-theme] pre .r-plt.img img {
+  filter: none;
+}
+
+/* pkgdown also dims example figures to 66 % opacity in dark mode, which
+   shifts every colour of a pseudocolour map towards the page background. */
+html[data-bs-theme] pre .r-plt.img img {
+  opacity: 1;
+}
+
+@media (max-width: 767.98px) {
+  .row > aside.col-md-3 { margin-inline: 0; }
+}
+
+/* The website already supplies a heading logo. Keep the embedded artwork
+   for GitHub and standalone articles. */
+.template-article .cttir-vignette-logo,
+.template-home .cttir-readme-logo {
+  display: none;
+}

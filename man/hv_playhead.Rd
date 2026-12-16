@@ -5,7 +5,7 @@
 \alias{hv_viewer}
 \title{Spectral playback}
 \description{
-Seek by original frame key or one-based slot, suppress stale results and show diagnostic native bands, flag overlays, and a linked pixel spectrum. Viewer controls use measured frame intervals and pause at discontinuities. Use the left and right arrow keys to step and space to play or pause outside input controls. Actual playback can be slower than acquisition. Keep the reader open for the life of the application.
+Seek by original frame key or one-based slot, suppress stale results and show diagnostic native bands, flag overlays, and a linked pixel spectrum. Only eligible pixel values are joined across adjacent bands. Magenta and grey points show excluded and unresolved values. Viewer controls use measured frame intervals and pause at discontinuities. Use the left and right arrow keys to step and space to play or pause outside input controls. Actual playback can be slower than acquisition. Keep the reader open for the life of the application.
 }
 \usage{
 hv_playhead(h)
@@ -29,10 +29,12 @@ hv_viewer(h, limits, rows = NULL, cols = NULL, band = 1L, max_gap = Inf)
 A process-local cursor, selected hv_block, invisible request ticket or Shiny application.
 }
 \examples{
-scene <- array(1:24, c(2, 3, 1, 4))
-src <- hv_source(scene, ticks = c(0, 71, 143, 214))
-hv_frame_index(src)
-reader <- hv_open(src)
-hv_read_block(reader, slots = c(4, 1), cols = 1)$values
-hv_close(reader)
+h <- hv_open(hv_example())
+p <- hv_playhead(h)
+ticket <- hv_seek(p, 9)
+hv_view(p, ticket, rows = 32, cols = 40, bands = 7)$values
+if (interactive() && hv_capabilities()$linked[5]) {
+  shiny::runApp(hv_viewer(h, c(0, 700), band = 7, max_gap = .25))
+}
+hv_close(h)
 }

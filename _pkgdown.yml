@@ -1,8 +1,26 @@
+url: https://cttir.github.io/hypervideoR/
+destination: _site
 template:
-  bootstrap: 5
+  package: themakR
+development:
+  mode: auto
+home:
+  title: Recorded hyperspectral imaging in R
+articles:
+  - title: Spectral recordings
+    navbar: ~
+    contents:
+      - hypervideoR
+      - signal-and-quality
+      - motion-and-regions
+      - recorded-replay
+      - clocks-and-queues
+      - native-files
 reference:
   - title: Recorded inputs
     contents:
+      - hv_example
+      - hv_plot
       - hv_source
       - hv_open
   - title: Block persistence and repeat acquisition

@@ -5,6 +5,7 @@ hv_playhead <- function(h) {
   p$reader <- h
   p$slot <- 1L
   p$revision <- 0L
+  p$token <- new.env(parent = emptyenv())
   p$id <- .src(h)$interpretation
   p
 }
@@ -15,7 +16,8 @@ hv_playhead <- function(h) {
     "identity",
     "Wrong playback source."
   )
-  list(interpretation = p$id, revision = p$revision, slot = p$slot)
+  list(interpretation = p$id, revision = p$revision, slot = p$slot,
+       token = p$token)
 }
 hv_seek <- function(p, slot) {
   .ticket(p)
@@ -47,6 +49,7 @@ hv_viewer <- function(
 ) {
   .need("shiny", "shinyApp")
   .need("later", "later")
+  .need("bslib", "input_dark_mode")
   .guard(
     inherits(h, "hv_reader"),
     "closed",
@@ -58,6 +61,7 @@ hv_viewer <- function(
       length(limits) == 2 &&
       .monotone(limits) &&
       length(band) == 1 &&
+      is.numeric(max_gap) &&
       length(max_gap) == 1 &&
       max_gap > 0,
     "profile",
@@ -68,71 +72,7 @@ hv_viewer <- function(
   i <- .sel(band, x$shape[3])
   f <- x$frames
   n <- nrow(f)
-  ui <- shiny::fluidPage(
-    if (n > 1L) {
-      shiny::tags$script(shiny::HTML("
-        document.addEventListener('keydown', function(e) {
-          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-          const focus = 'input,textarea,select,button,[contenteditable]';
-          if (e.target.closest(focus)) return;
-          const keys = {ArrowLeft:'prev', ArrowRight:'nextSlot', ' ':'play'};
-          const control = keys[e.key];
-          if (control) {
-            e.preventDefault();
-            document.getElementById(control).click();
-          }
-        });"))
-    },
-    shiny::tags$head(shiny::tags$style(shiny::HTML(
-      "
-      body {background:#f2f6f7;color:#14374c;font-family:system-ui,sans-serif}
-      .container-fluid {max-width:1450px;padding:24px 32px}
-      .hvhead {padding:19px 24px;color:#fff;background:#123b51;
-               border-radius:8px;
-               margin-bottom:18px;border-left:7px solid #35bfa6}
-      .hvhead h2 {margin:0 0 5px;font-size:23px;font-weight:650}
-      .hvhead p {margin:0;color:#d4eef5} .btn {padding:9px 14px}
-      #play {background:#006c61;color:white;border-color:#006c61}
-      #state {font-size:12px;line-height:1.55;white-space:pre-wrap;
-         overflow-wrap:anywhere;border:1px solid #c8dce2;background:#fff}
-      .shiny-plot-output {background:#fff;border-radius:8px;overflow:hidden}
-      .shiny-input-container {margin-top:12px} #spectrum {margin-top:14px}
-      .well {background:white;border:1px solid #c8dce2;box-shadow:none}
-    "
-    ))),
-    shiny::tags$div(
-      class = "hvhead",
-      shiny::h2("hypervideoR  /  Spectral recording"),
-      shiny::p(
-        paste0(
-          "CTTIR     /     Recorded measurements     /     ",
-          "Native signal and quality"
-        )
-      )
-    ),
-    shiny::p("Native diagnostic view. Select a pixel to inspect its spectrum."),
-    shiny::fluidRow(
-      shiny::column(
-        4,
-        if (n > 1L) {
-          shiny::tagList(
-            shiny::actionButton("prev", "Previous"),
-            shiny::actionButton("play", "Play / pause"),
-            shiny::actionButton("nextSlot", "Next"),
-            shiny::sliderInput("position", "Original slot", 1, n, 1, step = 1)
-          )
-        },
-        shiny::numericInput("band", "Native band", i, 1, x$shape[3], 1),
-        shiny::checkboxInput("qc", "Show quality overlay", FALSE),
-        shiny::verbatimTextOutput("state"),
-        shiny::plotOutput("spectrum", height = 230)
-      ),
-      shiny::column(
-        8,
-        shiny::plotOutput("frame", click = "pixel", height = 560)
-      )
-    )
-  )
+  ui <- .viewer_ui(x, limits, i, n, rr, cc)
   server <- function(input, output, session) {
     cursor <- hv_playhead(h)
     playing <- shiny::reactiveVal(FALSE)
@@ -204,14 +144,63 @@ hv_viewer <- function(
         delay = dt
       )
     })
+    chosen <- shiny::reactive({
+      k <- input$band
+      ok <- length(k) == 1 && is.numeric(k) && is.finite(k) &&
+        k >= 1 && k <= x$shape[3] && k == floor(k)
+      shiny::req(ok)
+      as.integer(k)
+    })
     block <- shiny::reactive({
       pos()
-      shiny::req(
-        input$band >= 1,
-        input$band <= x$shape[3],
-        input$band == floor(input$band)
+      hv_view(cursor, rows = rr, cols = cc, bands = chosen())
+    })
+    shiny::observe({
+      if (n > 1L) {
+        label <- if (playing()) "Pause" else "Play"
+        shiny::updateActionButton(session, "play", label = label)
+      }
+    })
+    output$summary <- shiny::renderText({
+      j <- pos()
+      t <- f$time[j]
+      time <- if (is.finite(t)) paste(format(t), "s") else "Untimed"
+      note <- if (j < n && (f$break_before[j + 1L] ||
+                              isTRUE(f$time[j + 1L] - t > max_gap))) {
+        "Playback stops here"
+      } else if (playing()) {
+        "Playing"
+      } else {
+        "Paused"
+      }
+      paste(
+        paste("Slot", j, "of", n), time, f$state[j],
+        if (n > 1) note else "Single observation", sep = "   /   "
       )
-      hv_view(cursor, rows = rr, cols = cc, bands = input$band)
+    })
+    output$wave <- shiny::renderText(.band_label(block(), 1))
+    output$where <- shiny::renderText({
+      paste("Row", rr[pixel()[1]], " /  Col", cc[pixel()[2]])
+    })
+    output$support <- shiny::renderUI({
+      b <- block()
+      p <- pixel()
+      ok <- b$valid[p[1], p[2], 1, 1]
+      label <- if (is.na(ok)) "Unknown" else if (ok) "Eligible" else "Excluded"
+      value <- b$values[p[1], p[2], 1, 1]
+      number <- if (is.finite(value)) format(signif(value, 6)) else "Missing"
+      row <- function(name, value) {
+        shiny::div(
+          class = "hv-info", shiny::span(name), shiny::tags$b(value)
+        )
+      }
+      shiny::tagList(
+        row("Native value", paste(number, label, sep = " / ")),
+        row("Eligible pixels", paste(sum(b$valid %in% TRUE), "/",
+                                     length(b$valid))),
+        row("Unknown pixels", sum(is.na(b$valid))),
+        row("Frame flags", f$frame_flags[pos()])
+      )
     })
     shiny::observeEvent(input$pixel, {
       y <- round(input$pixel$y)
@@ -259,15 +248,8 @@ hv_viewer <- function(
     })
     output$frame <- shiny::renderPlot({
       b <- block()
-      v <- matrix(b$values, length(rr), length(cc))
-      z <- 1L + round(255 * pmax(0, pmin(1, (v - limits[1]) / diff(limits))))
-      colour <- grDevices::hcl.colors(256, "Viridis")[z]
-      colour[!is.finite(v)] <- "#ce267b"
-      if (isTRUE(input$qc)) {
-        colour[b$valid %in% FALSE] <- "#ce267b"
-        colour[is.na(b$valid)] <- "#969fa2"
-      }
-      graphics::par(mar = c(1, 1, 3, 1))
+      colour <- .colours(b$values, b$valid, limits, isTRUE(input$qc))
+      graphics::par(mar = rep(0, 4), bg = "transparent")
       graphics::plot.new()
       graphics::plot.window(
         xlim = c(.5, length(cc) + .5),
@@ -291,28 +273,40 @@ hv_viewer <- function(
         pch = 3,
         cex = 1.5
       )
-      graphics::title(main = paste("Slot", pos(), " / band", input$band))
-    })
+      graphics::points(pixel()[2], pixel()[1], col = "#173451", pch = 1,
+                       cex = 1.8, lwd = 1.5)
+    }, bg = "transparent")
     output$spectrum <- shiny::renderPlot({
+      k <- chosen()
       pos()
       p <- pixel()
       b <- hv_view(cursor, rows = rr[p[1]], cols = cc[p[2]])
       nm <- all(is.finite(b$bands$wavelength))
       axis <- if (nm) b$bands$wavelength else b$bands$native_index
-      graphics::par(mar = c(4, 4, 1, 1))
+      values <- as.numeric(b$values)
+      valid <- as.vector(b$valid)
+      ink <- if (identical(input$dark, "dark")) "#e7f2fc" else "#173451"
+      teal <- if (identical(input$dark, "dark")) "#42d5be" else "#00796b"
+      graphics::par(
+        mar = c(3.7, 4.5, .8, 1), col.axis = ink, col.lab = ink,
+        mgp = c(2.4, .55, 0), tcl = -.2, bg = "transparent"
+      )
       graphics::plot(
-        axis,
-        as.numeric(b$values),
-        type = "b",
-        cex = .65,
-        col = "#146780",
-        lwd = 2,
+        axis, values, type = "n", las = 1, bty = "n",
         ylim = limits,
         xlab = if (nm) "Wavelength (nm)" else "Band",
         ylab = "Native value"
       )
-      graphics::abline(v = axis[input$band], col = "#ce267b")
-    })
+      graphics::abline(h = graphics::axTicks(2), col = "#9bb6cb66")
+      graphics::abline(v = axis[k], col = "#d67a11", lty = 2, lwd = 2)
+      graphics::lines(
+        axis, ifelse(valid %in% TRUE, values, NA_real_),
+        col = teal, lwd = 2.4
+      )
+      col <- ifelse(is.na(valid), "#969fa2", ifelse(valid, teal, "#ce267b"))
+      graphics::points(axis, values, col = col, pch = 16, cex = .85)
+      graphics::points(axis[k], values[k], col = ink, pch = 1, cex = 1.6)
+    }, bg = "transparent")
   }
   shiny::shinyApp(ui, server)
 }

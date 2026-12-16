@@ -3,33 +3,132 @@
 [![R package checks](https://github.com/CTTIR/hypervideoR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/CTTIR/hypervideoR/actions/workflows/R-CMD-check.yaml)
 [![Coverage check](https://github.com/CTTIR/hypervideoR/actions/workflows/test-coverage.yaml/badge.svg)](https://github.com/CTTIR/hypervideoR/actions/workflows/test-coverage.yaml)
 
-**Recorded hyperspectral imaging in R**
+[CTTIR](https://cttir.github.io/website/) · [Hyperspectral imaging](https://cttir.github.io/website/projects/hsi-tissue-characterization/) · [hyperloom](https://github.com/CTTIR/hyperloom)
 
-Inspect a single shot, a TIVITA scan or a sequence of Cubert measurements. Select spatial windows without losing the source clock, original frame identity, wavelength indices or unresolved quality. Part of the [CTTIR spectral imaging suite](https://github.com/CTTIR/hyperloom).
+**Inspect a spectral recording, follow a region and measure what changed.**
+Read single shots, TIVITA scans and stored Cubert sequences. Keep the
+original frame keys, capture clock, wavelengths and quality evidence with
+every selected window.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="man/figures/hypervideoR-strip-1.png" />
+  <img src="man/figures/spectral-replay.gif" alt="A moving synthetic target at 600 nm, the spectrum of a fixed square and its synchronised mean over 3.2 seconds." width="1000" />
+</picture>
+
+The target moves one column per observation. Inside the white square the
+600 nm response rises and falls. The blue curve shows the regional spectrum
+at the current slot. The teal curve shows the full recording. All example
+images are synthetic. [Recreate the replay](https://github.com/CTTIR/hypervideoR/blob/main/tools/render-replay.R).
 
 ## Installation
 
 ```r
 install.packages("remotes")
-remotes::install_github("CTTIR/hypervideoR")
+remotes::install_github("CTTIR/hypervideoR", build_vignettes = TRUE)
 ```
 
-The in-memory example requires no camera software. For files install the corresponding [tivis.r](https://github.com/CTTIR/tivis.r) or [cuvis.r](https://github.com/CTTIR/cuvis.r) reader from its current main branch. Cubert requires a linked CUVIS SDK. Initialize it explicitly in the reading process.
+The example runs without vendor software. For native files use
+[tivis.r](https://github.com/CTTIR/tivis.r) or
+[cuvis.r](https://github.com/CTTIR/cuvis.r) with its linked SDK.
+The [hyperloom](https://github.com/CTTIR/hyperloom) metapackage installs
+the core imaging suite. Check local features with `hv_capabilities()`.
 
-## A reproducible recording
+## Quickstart
+
+Read a 64 × 96 pixel target at 17 wavelengths and 17 time points. Compare
+slots 1, 9 and 17 at 600 nm on one fixed scale.
 
 ```r
 library(hypervideoR)
-scene <- array(seq_len(3 * 5 * 7 * 4), c(3, 5, 7, 4))
-x <- hv_source(scene, ticks = c(0, 71, 143, 214),
-               wavelengths = seq(500, 560, 10),
-               quality = array(0L, c(3, 5, 4)), frame_flags = rep(0L, 4))
+x <- hv_example()
 h <- hv_open(x)
-b <- hv_read_block(h, slots = c(4, 2), rows = 1:2, cols = 2:5, bands = c(7, 2))
-b$frames[c("slot", "capture_tick", "time", "timing_quality")]
-stopifnot(identical(dim(b$values), c(2L, 4L, 2L, 2L)))
-hv_close(h)
+b <- tryCatch(hv_read_block(h), finally = hv_close(h))
+limits <- c(0, 700)
+hv_plot(b, "frames", limits, band = 7)
 ```
+
+![Three original slots on a single native scale. Grey marks unknown pixels and magenta marks exclusions.](man/figures/hypervideoR-strip-1.png)
+
+Select a fixed nine by nine pixel square. First compare all wavelengths by
+slot. Then use **elapsed seconds** to integrate the signal at 600 nm.
+
+```r
+w <- matrix(0, 64, 96)
+w[28:36, 36:44] <- 1
+m <- hv_plot(b, "time_band", limits, weights = w)
+trace <- hv_plot(b, "trajectory", limits, band = 7, weights = w,
+                 max_gap = .25)
+abline(h = 400, col = "#b65019", lty = 2, lwd = 2)
+event <- hv_events(trace$series, max_gap = .25, threshold = 400)
+event[c("status", "crossing", "duration", "area")]
+```
+
+![Regional spectrum by original slot. The highest mean is at 600 nm in slot nine.](man/figures/hypervideoR-bands-1.png)
+
+![Regional signal at 600 nm with a dashed threshold at 400 native units.](man/figures/hypervideoR-trace-1.png)
+
+The first rising crossing lies between **0.98 and 1.20 seconds**. The
+supported area is 1,111.07 native unit-seconds over 3.2 seconds. Replace
+`hv_example()` with `hv_example(gap = TRUE)` to remove the central observation.
+The two neighbouring intervals then contribute no area.
+
+![A missing peak removes 0.40 seconds of support, shown in grey.](man/figures/hypervideoR-gap-1.png)
+
+## Guides
+
+Read the [documentation site](https://cttir.github.io/hypervideoR/), browse the illustrated guides on GitHub or open the executable vignettes
+locally with `vignette("hypervideoR", package = "hypervideoR")` and
+`vignette(package = "hypervideoR")`.
+
+| Guide | What you will learn |
+|:--|:--|
+| [Quickstart](https://github.com/CTTIR/hypervideoR/blob/main/guides/hypervideoR.md) | Go from the recording to a reproducible regional estimate and inspect the peak. |
+| [Signal and quality](https://github.com/CTTIR/hypervideoR/blob/main/guides/signal-and-quality.md) | Read quality words, compare spectra and audit fractional weights. |
+| [Motion and regions](https://github.com/CTTIR/hypervideoR/blob/main/guides/motion-and-regions.md) | Check translations, stop at lost support and verify landmarks. |
+| [Gaps and censoring](https://github.com/CTTIR/hypervideoR/blob/main/guides/recorded-replay.md) | Recover a known integral and bound a crossing hidden by a missing frame. |
+| [Clock drift and queues](https://github.com/CTTIR/hypervideoR/blob/main/guides/clocks-and-queues.md) | Check held-out anchors and compare four replay policies under load. |
+| [Native files and exchange](https://github.com/CTTIR/hypervideoR/blob/main/guides/native-files.md) | Open TIVITA and Cubert inputs, process bounded windows and preserve masks in HDF5. |
+
+Each [vignette](https://github.com/CTTIR/hypervideoR/tree/main/vignettes)
+includes its plotting code. [Rebuild the illustrated guides](https://github.com/CTTIR/hypervideoR/blob/main/tools/render-guides.R)
+from those sources.
+
+## Inspect a recording in Shiny
+
+```r
+install.packages(c("shiny", "later", "bslib"))
+library(hypervideoR)
+h <- hv_open(hv_example())
+if (interactive()) {
+  tryCatch(
+    shiny::runApp(hv_viewer(h, limits = c(0, 700), band = 7, max_gap = .25)),
+    finally = hv_close(h)
+  )
+} else {
+  hv_close(h)
+}
+```
+
+![At slot nine the viewer shows a 600 nm frame, the selected pixel spectrum, eligible and unknown pixel counts and frame flags.](man/figures/recorded-viewer.png)
+
+Click a pixel for its linked spectrum. At slot 9, row 32 and column 40,
+the synthetic value at 600 nm is 645. Turn off the quality overlay to see
+unresolved stored values. Their eligibility stays unchanged. Outside input
+controls, use the arrows to step and space to play or pause. Automatic
+playback pauses at discontinuities. Inspect the original frame key and
+timing under **Frame identity and acquisition details**.
+
+## Follow the target
+
+![A fixed square loses part of the target as it moves. A mask that follows the programmed motion recovers the full pulse.](man/figures/motion-and-regions-compare-1.png)
+
+Use `hv_track()` on the independent 480 nm structure. Check the return
+match and the separation from the runner-up. Review each proposed offset
+before measuring the 600 nm response. `hv_proposal()` transfers a candidate
+to [hyperannotatR](https://github.com/CTTIR/hyperannotatR) for review.
+`hv_register()` and `hv_sync()` reserve independent anchors for checking
+spatial and clock errors. Time outside the observed anchor range stays
+unknown.
 
 ## Native file workflows
 
@@ -82,56 +181,6 @@ Each request returns a receipt of reused and newly read slots. The callback
 runs on every visit. The cache evicts older committed entries and needs
 space for one additional staged block. Keep source files read-only.
 Unverified SDK reconstructions are excluded from reuse.
-
-## Inspect a recording
-
-![The viewer shows a moving synthetic signal in the fifth slot, with a selected pixel and its nine-band spectrum.](man/figures/recorded-viewer.png)
-
-The fixed scale stays the same as the recording plays. Select a pixel for
-its spectrum, turn on the quality overlay or step through the original slots.
-Outside the input controls, the arrow keys step and the space bar toggles playback.
-Playback uses measured intervals and pauses at a discontinuity. The dataset
-remains available to the analysis even if the display falls behind.
-
-```r
-v <- array(0, c(28, 36, 9, 5))
-for (i in 1:5) for (j in 1:9) {
-  v[, , j, i] <- outer(1:28, 1:36, function(r, c)
-    120 * exp(-((r - 12)^2 + (c - 5 * i)^2) / 55) + r + c + j)
-}
-source_video <- hv_source(v, ticks = c(0, 320, 660, 970, 1300),
-  quality = array(0, c(28, 36, 5)), frame_flags = rep(0, 5),
-  wavelengths = seq(440, 840, 50))
-h <- hv_open(source_video)
-if (interactive()) shiny::runApp(hv_viewer(h, limits = c(0, 200), band = 4))
-hv_close(h)
-```
-
-Install `shiny` and `later` for the viewer. See the [CTTIR walkthrough](https://cttir.github.io/website/projects/hsi-tissue-characterization/#replay-a-spectral-sequence-with-a-missing-frame) for a recording with a missing observation.
-
-## Quantify supported intervals
-
-An eight-second gap in a synthetic ramp hides the threshold crossing.
-The three supported seconds contribute 34 native unit-seconds of area.
-
-```r
-seconds <- c(0, 1, 2, 10, 11)
-ramp <- array(rep(2 * seconds + 3, each = 6), c(2, 3, 1, 5))
-h <- hv_open(hv_source(ramp, ticks = seconds, tick_seconds = 1,
-  quality = array(0, c(2, 3, 5)), frame_flags = rep(0, 5)))
-s <- hv_roi_series(hv_read_block(h), weights = matrix(1, 2, 3), band = 1)
-hv_close(h)
-event <- hv_events(s, max_gap = 2, threshold = 15)
-stopifnot(event$duration == 3, event$area == 34,
-          event$status == "interval_censored", all(event$crossing == c(2, 10)))
-```
-
-Use a fractional area mask per slot for moving regions. For integer translation,
-`hv_track()` checks the return match and stops on lost support. Start again
-from a reviewed seed after loss. Use `hv_proposal()` to transfer a candidate
-to [hyperannotatR](https://github.com/CTTIR/hyperannotatR) for review.
-`hv_register()` and `hv_sync()` reserve independent anchors for checking
-spatial and clock errors. Time outside the observed anchor range stays unknown.
 
 ## Licence
 

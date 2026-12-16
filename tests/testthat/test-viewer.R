@@ -1,6 +1,7 @@
 test_that("viewer controls preserve the selected native pixel and axis", {
   skip_if_not_installed("shiny")
   skip_if_not_installed("later")
+  skip_if_not_installed("bslib", minimum_version = "0.6.2")
   a <- array(1:72, c(3, 4, 2, 3))
   q <- array(0L, c(3, 4, 3))
   q[2, 4, 1] <- 24L
@@ -21,6 +22,14 @@ test_that("viewer controls preserve the selected native pixel and axis", {
     expect_match(output$state, "Slot 1 of 3")
     expect_match(output$state, "670")
     expect_match(output$state, "Eligible 5")
+    expect_match(output$summary, "Slot 1 of 3")
+    expect_match(output$wave, "670 nm")
+    expect_match(output$support$html, "Eligible pixels")
+    session$setInputs(band = 1.5)
+    expect_error(chosen(), class = "shiny.silent.error")
+    session$setInputs(band = NA_real_)
+    expect_error(chosen(), class = "shiny.silent.error")
+    session$setInputs(band = 2)
     expect_match(output$state, "Fixed native limits 0 to 100")
     expect_equal(block()$values[1, 3, 1, 1], a[2, 4, 2, 1])
     expect_true(is.list(output$frame))
@@ -54,6 +63,7 @@ test_that("viewer controls preserve the selected native pixel and axis", {
 test_that("single scan viewer keeps an unknown wavelength unresolved", {
   skip_if_not_installed("shiny")
   skip_if_not_installed("later")
+  skip_if_not_installed("bslib", minimum_version = "0.6.2")
   h <- hv_open(hv_source(array(1:8, c(2, 2, 2))))
   on.exit(hv_close(h))
   app <- hv_viewer(h, c(0, 9))
@@ -64,4 +74,15 @@ test_that("single scan viewer keeps an unknown wavelength unresolved", {
     expect_true(is.na(block()$bands$wavelength))
     expect_true(is.list(output$spectrum))
   })
+})
+
+test_that("a request cannot be consumed by an independent playhead", {
+  h <- hv_open(hv_source(array(1:4, c(1, 1, 1, 4))))
+  on.exit(hv_close(h))
+  p <- hv_playhead(h)
+  other <- hv_playhead(h)
+  ticket <- hv_seek(p, 2L)
+  hv_seek(other, 2L)
+  expect_error(hv_view(other, ticket), class = "hv_identity")
+  expect_equal(hv_view(p, ticket)$frames$slot, 2L)
 })

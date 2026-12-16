@@ -13,9 +13,11 @@ Encoding: UTF-8
 Depends: R (>= 4.1.0)
 Imports: cli (>= 3.0.0), digest, jsonlite
 Suggests: testthat (>= 3.2.0), cuvis.r, tivis.r, rhdf5, shiny, later,
-    knitr, rmarkdown
+    knitr, rmarkdown, bslib (>= 0.6.2)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Additional_repositories: https://cttir.r-universe.dev
-URL: https://github.com/CTTIR/hypervideoR
+URL: https://cttir.github.io/hypervideoR/,
+    https://github.com/CTTIR/hypervideoR
 BugReports: https://github.com/CTTIR/hypervideoR/issues
+Config/Needs/website: CTTIR/themakR

@@ -47,10 +47,7 @@ hv_capabilities()
 A source descriptor, JSON inspection manifest without pixels or handles, a validation result, a slot table, elapsed seconds, a segment table or runtime availability by feature. Loading a namespace never qualifies a device.
 }
 \examples{
-scene <- array(1:24, c(2, 3, 1, 4))
-src <- hv_source(scene, ticks = c(0, 71, 143, 214))
-hv_frame_index(src)
-reader <- hv_open(src)
-hv_read_block(reader, slots = c(4, 1), cols = 1)$values
-hv_close(reader)
+x <- hv_source(array(1:24, c(2, 3, 1, 4)), ticks = c(0, 71, 143, 214))
+hv_frame_index(x)[c('slot', 'time', 'state')]
+hv_segments(x)
 }

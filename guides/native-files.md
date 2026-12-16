@@ -1,0 +1,202 @@
+# Read native files and exchange bounded results
+
+[Quickstart](hypervideoR.md) · [All guides](../README.md#guides) · [Executable source](../vignettes/native-files.Rmd)
+
+
+
+**CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
+
+Choose the acquisition type before choosing a model. A single scan, an
+auxiliary photograph, a measured sequence and registered repeat scans carry
+different evidence about geometry and time. The executable examples below
+use a small synthetic source. Two functions are provided for local files.
+
+## Check the environment
+
+
+``` r
+library(hypervideoR)
+hv_capabilities()[c("feature", "installed", "linked", "qualified")]
+#>   feature installed linked qualified
+#> 1  memory      TRUE   TRUE     FALSE
+#> 2    scan      TRUE   TRUE     FALSE
+#> 3  stored      TRUE   TRUE     FALSE
+#> 4    hdf5      TRUE   TRUE     FALSE
+#> 5  viewer      TRUE   TRUE     FALSE
+```
+
+An installed reader can still be missing its runtime. A linked runtime
+cannot guarantee that a given stream is present or calibrated. Inspect the
+source manifest locally. It may contain sensitive acquisition information.
+
+## Read a TIVITA scan
+
+Use **tivis.r** for the scan header and native windows. The following
+function returns storage coordinates unless you explicitly request display
+coordinates and supply a verified row order.
+
+
+``` r
+read_scan <- function(path, profile = list(), space = "storage") {
+  x <- hv_source(path, profile = profile)
+  h <- hv_open(x, path)
+  on.exit(hv_close(h))
+  hv_read_block(h, rows = 1:2, cols = 1:3, bands = 1:2, space = space)
+}
+if (requireNamespace("tivis.r", quietly = TRUE)) {
+  scan <- read_scan(tivis.r::tivis_example_file())
+  print(dim(scan$values))
+  print(scan$frames[c("slot", "time", "timing_quality")])
+}
+#> [1] 2 3 2 1
+#>   slot time timing_quality
+#> 1    1   NA        missing
+```
+
+A scan has one slot and no inter-frame interval. Declare wavelengths and
+a physical conversion only from verified source records. Preserve the
+storage-to-display transform when transferring a region. A companion
+photograph has its own grid. Verify registration before reusing a mask.
+
+For repeated scans, `hv_scan_series()` requires distinct sources on an
+already registered common grid, a group key, ticks, registration evidence
+and an exposure policy. A scan timestamp cannot recover individual line
+times.
+
+## Open Cubert through cuvis.r
+
+Use a fresh R process with **cuvis.r** and its linked SDK. The function
+owns that SDK session, so it closes the reader before shutdown. Call it
+with the actual recording path. An archive or text pointer must first
+resolve to the original measurement file.
+
+
+``` r
+read_recording <- function(path, slots = 1L, mode = "stored") {
+  cuvis.r::cuvis_init()
+  on.exit(cuvis.r::cuvis_shutdown())
+  x <- hv_source(path, mode = mode)
+  h <- hv_open(x, path)
+  on.exit(hv_close(h), add = TRUE, after = FALSE)
+  f <- hv_frame_index(x)
+  tile <- hv_read_block(h, slots = slots, rows = 1:8, cols = 1:12)
+  list(index = f, block = tile)
+}
+```
+
+
+``` r
+rec <- read_recording(Sys.getenv("CUVIS_RECORDING"))
+head(rec$index[c("slot", "time", "state", "frame_flags")])
+table(rec$block$valid, useNA = "always")
+```
+
+A stored single shot uses one slot. For a recording, choose original slots
+after inspecting the index. Use `hv_channel(h, slot, key)` while the reader
+is open for an available named channel. A photo, preview and spectral cube
+are different products. Preserve their dimensions and channel identifiers.
+Request `mode = "raw"` or `mode = "reflectance"` only when the intended
+reconstruction and reference evidence are known. A warning can leave
+strict support unresolved even when every stored sample is readable.
+
+## Bound a recording read
+
+
+``` r
+x <- hv_example()
+h <- hv_open(x, budget_bytes = 8 * 1024^2)
+tile <- hv_read_block(h, slots = c(1, 9, 17), rows = 14:50,
+                      cols = 16:73, bands = c(1, 7))
+hv_plot(tile, limits = c(0, 700), band = 2)
+```
+
+<div class="figure">
+<img src="../man/figures/native-files-tile-1.png" alt="Three small spatial windows retain their original slots and show the passing target at 600 nm."  />
+<p class="caption">plot of chunk tile</p>
+</div>
+
+``` r
+tile$provenance$estimated_bytes
+#> [1] 827136
+tile$geometry$transform
+#>      [,1] [,2] [,3]
+#> [1,]    1    0   15
+#> [2,]    0    1   13
+#> [3,]    0    0    1
+```
+
+Band position 2 is now source band 7. The affine matrix maps local
+zero-based column and row centres to the native grid. A repeated or
+irregular selection can have explicit coordinate maps instead. The reader's
+allocation guard covers selected data structures. Allow additional memory
+for the SDK, plotting device and any retained outputs.
+
+## Stream one small region at a time
+
+
+``` r
+result <- new.env()
+result$values <- rep(NA_real_, 17)
+collect <- function(part) {
+  s <- hv_roi_series(part, matrix(1, 9, 9), band = 1)
+  result$values[s$slot] <- s$value
+  TRUE
+}
+count <- hv_walk(h, collect, rows = 28:36, cols = 36:44, bands = 7)
+hv_close(h)
+values <- result$values
+if (count != 17 || anyNA(values)) {
+  cli::cli_abort("Inspect slot delivery and coverage.", class = "hv_example")
+}
+plot(x$frames$time, values, type = "p", col = "#00796b", pch = 16,
+     xlab = "Elapsed time (s)", ylab = "600 nm mean (native)", las = 1,
+     bty = "n")
+```
+
+<div class="figure">
+<img src="../man/figures/native-files-stream-1.png" alt="The regional signal recovered one slot at a time peaks near the middle of the recording."  />
+<p class="caption">plot of chunk stream</p>
+</div>
+
+The callback retains a scalar per slot. Return `FALSE` to stop early.
+For repeat passes, `hv_cache_walk()` with a dedicated private directory
+can reuse verified chunks. Inspect `hit` and keep the callback idempotent.
+It runs even on a cache hit. Budget space for a staged block in addition
+to the committed cache.
+
+## Exchange a block without losing its mask
+
+
+``` r
+if (requireNamespace("rhdf5", quietly = TRUE)) {
+  file <- tempfile(fileext = ".h5")
+  hv_write_block(tile, file)
+  copy <- hv_load_block(file, expected = tile$provenance$product)
+  print(identical(copy$valid, tile$valid))
+  print(identical(copy$frames, tile$frames))
+  unlink(file)
+}
+#> [1] TRUE
+#> [1] TRUE
+```
+
+Use trusted local files. R arrays follow row, column, band, slot order.
+A Python HDF5 reader sees `signal[slot, band, row, column]` and
+`quality[slot, row, column]`. In mask datasets 2 denotes unknown and in
+quality datasets -1 denotes unavailable. Keep `record_json` with the data.
+
+## Continue in the suite
+
+
+``` r
+image <- segmantR::sg_from_hsi_block(tile, 9)
+scale <- hyperspectaculR::hsa_display_spec(c(0, 700))
+panel <- hyperspectaculR::hsa_render_frame(tile, scale, 9)
+model_input <- hypermodR::hm_from_hv_block(tile)
+```
+
+The first two calls identify original slot 9. Use **hyperannotatR** to
+review registered masks. Preserve unresolved values and source identities
+when passing data to **hypermodR**. For evaluation, keep all observations
+from one independent unit in the same split. Three slots from one
+recording cannot supply three independent participants.

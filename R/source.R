@@ -52,6 +52,10 @@ hv_capabilities <- function() {
     function(i) ok[i] && api[i] %in% getNamespaceExports(p[i]),
     logical(1)
   )
+  ready[4] <- ready[4] &&
+    requireNamespace("later", quietly = TRUE) &&
+    requireNamespace("bslib", quietly = TRUE) &&
+    "input_dark_mode" %in% getNamespaceExports("bslib")
   if (ready[2]) {
     ready[2] <- isTRUE(cuvis.r::cuvis_available())
   }

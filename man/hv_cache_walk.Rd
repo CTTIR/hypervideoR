@@ -26,10 +26,13 @@ hv_cache_walk(h, directory, FUN, slots = NULL, rows = NULL, cols = NULL, bands =
 A receipt with original slot, cache key, reuse flag and committed bytes up to cancellation.
 }
 \examples{
-scene <- array(1:24, c(2, 3, 1, 4))
-src <- hv_source(scene, ticks = c(0, 71, 143, 214))
-hv_frame_index(src)
-reader <- hv_open(src)
-hv_read_block(reader, slots = c(4, 1), cols = 1)$values
-hv_close(reader)
+if (requireNamespace('rhdf5', quietly = TRUE)) {
+  path <- tempfile()
+  dir.create(path)
+  h <- hv_open(hv_source(array(1:24, c(2, 3, 1, 4))))
+  receipt <- hv_cache_walk(h, path, function(b) TRUE, slots = c(3, 1, 3))
+  hv_close(h)
+  print(receipt[c('slot', 'hit')])
+  unlink(path, recursive = TRUE)
+}
 }

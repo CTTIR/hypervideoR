@@ -38,10 +38,10 @@ hv_channel(h, slot, key, rows = NULL, cols = NULL, bands = NULL)
 An open handle, an invisible close result, a spectral block, iteration count or typed channel result. Block values and joint validity use row, column, band, slot order. Original slot rows are in selection order.
 }
 \examples{
-scene <- array(1:24, c(2, 3, 1, 4))
-src <- hv_source(scene, ticks = c(0, 71, 143, 214))
-hv_frame_index(src)
-reader <- hv_open(src)
-hv_read_block(reader, slots = c(4, 1), cols = 1)$values
-hv_close(reader)
+x <- hv_source(array(1:24, c(2, 3, 1, 4)))
+h <- hv_open(x)
+b <- hv_read_block(h, slots = c(4, 1), cols = 1)
+hv_close(h)
+b$frames$slot
+b$values
 }

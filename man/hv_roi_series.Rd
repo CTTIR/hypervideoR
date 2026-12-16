@@ -24,10 +24,10 @@ hv_events(series, max_gap, threshold = NULL, baseline = NULL)
 A per-frame table with weighted summaries and support or a list of duration, area, mean, crossing evidence and censoring status.
 }
 \examples{
-scene <- array(1:24, c(2, 3, 1, 4))
-src <- hv_source(scene, ticks = c(0, 71, 143, 214))
-hv_frame_index(src)
-reader <- hv_open(src)
-hv_read_block(reader, slots = c(4, 1), cols = 1)$values
-hv_close(reader)
+h <- hv_open(hv_example(gap = TRUE))
+b <- hv_read_block(h, rows = 28:36, cols = 36:44, bands = 7)
+hv_close(h)
+s <- hv_roi_series(b, matrix(1, 9, 9), band = 1)
+event <- hv_events(s, max_gap = .25, threshold = 400)
+event[c('crossing', 'duration', 'excluded_duration')]
 }

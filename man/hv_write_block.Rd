@@ -28,10 +28,14 @@ hv_scan_series(scans, group, ticks, registration = NULL, exposure = NULL, tick_s
 An invisible path, a checked spectral block, or an indexed registered scan series.
 }
 \examples{
-scene <- array(1:24, c(2, 3, 1, 4))
-src <- hv_source(scene, ticks = c(0, 71, 143, 214))
-hv_frame_index(src)
-reader <- hv_open(src)
-hv_read_block(reader, slots = c(4, 1), cols = 1)$values
-hv_close(reader)
+h <- hv_open(hv_source(array(1:24, c(2, 3, 1, 4))))
+b <- hv_read_block(h, slots = c(1, 3))
+hv_close(h)
+if (requireNamespace('rhdf5', quietly = TRUE)) {
+  path <- tempfile(fileext = '.h5')
+  hv_write_block(b, path)
+  copy <- hv_load_block(path, expected = b$provenance$product)
+  print(identical(copy$valid, b$valid))
+  unlink(path)
+}
 }

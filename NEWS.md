@@ -14,3 +14,7 @@
   Compare fixed-scale frames, band maps and gap-aware regional trajectories.
 * Reject mixed sequence and clock identities in event summaries and require
   measured, continuous baseline endpoints.
+* Link playback, wavelength, pixel quality and the spectrum in a responsive
+  Shiny viewer with day and night themes. Bind seek tickets to their cursor.
+* Add a Quickstart and five worked guides with reproducible figures and a
+  synchronised replay.

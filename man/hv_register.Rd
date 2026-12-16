@@ -39,10 +39,10 @@ hv_proposal(block, track, slot, roi, layer, track_id, verified = FALSE)
 A fitted mapping with residuals, a slot table of proposed displacements or a pair of records and transforms for hyperannotatR.
 }
 \examples{
-scene <- array(1:24, c(2, 3, 1, 4))
-src <- hv_source(scene, ticks = c(0, 71, 143, 214))
-hv_frame_index(src)
-reader <- hv_open(src)
-hv_read_block(reader, slots = c(4, 1), cols = 1)$values
-hv_close(reader)
+points <- rbind(c(0, 0), c(5, 0), c(0, 6), c(2, 3))
+target <- sweep(points, 2, c(2, -1), '+')
+hv_register(points, target, holdout = 4, tolerance = .1)$matrix
+clock <- hv_sync(0:4, 0:4 + .05, holdout = 3, tolerance = .001,
+                 query = c(1, 2.5, 9))
+clock$mapped
 }

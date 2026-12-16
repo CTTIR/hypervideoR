@@ -43,9 +43,6 @@ for(i in names(chapters)){
  writeLines(c(paste0("\\name{",fn[1],"}"),docs,paste0("\\title{Spectral ",i,"}"),
    "\\description{",description[i],"}","\\usage{",usage,"}","\\arguments{",
    paste0("\\item{",params,"}{",param[params],"}"),"}","\\value{",value[i],"}",
-   "\\examples{","scene <- array(1:24, c(2, 3, 1, 4))",
-   "src <- hv_source(scene, ticks = c(0, 71, 143, 214))",
-   "hv_frame_index(src)","reader <- hv_open(src)",
-   "hv_read_block(reader, slots = c(4, 1), cols = 1)$values","hv_close(reader)","}"),
+   "\\examples{", examples[[i]], "}"),
    paste0("man/",fn[1],".Rd"))
 }

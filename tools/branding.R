@@ -24,3 +24,12 @@ for(mode in c("","-dark")) for(ext in c(".png",".svg")) {
 file.copy(file.path(dst,"icon-128.png"),out,overwrite=TRUE)
 stopifnot(file.copy(file.path(out,"logo-with-name.png"),file.path(out,"logo.png"),overwrite=TRUE))
 unlink(dst,recursive=TRUE)
+dir.create("inst/branding",recursive=TRUE,showWarnings=FALSE)
+stopifnot(file.copy(file.path(out,"logo-with-name-dark.svg"),
+                   "inst/branding/logo-dark.svg",overwrite=TRUE))
+dir.create("vignettes/figures",recursive=TRUE,showWarnings=FALSE)
+for(mode in c("","-dark")) {
+  stopifnot(file.copy(file.path(out,paste0("logo-with-name",mode,".svg")),
+                     file.path("vignettes/figures",paste0("logo",mode,".svg")),
+                     overwrite=TRUE))
+}

@@ -10,3 +10,7 @@
 ^tools/build-help\.R$
 ^CONTRIBUTING\.md$
 ^\.lintr$
+^_site$
+^guides$
+^tools/render-guides[.]R$
+^tools/render-replay[.]R$
