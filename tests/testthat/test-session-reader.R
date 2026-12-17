@@ -14,7 +14,7 @@ test_that("a timeline uses one compatible reader and propagates failures", {
   expect_equal(read(7, 1, 2), list("a", "raw", 7, 1, 2))
   expect_equal(read(2, 1, 3), list("a", "raw", 2, 1, 3))
   expect_identical(made, 1L)
-  factory <- function(...) stop("invalid references")
+  factory <- function(...) cli::cli_abort("invalid references")
   expect_error(.timeline_reader("b", "raw"), "invalid references")
 })
 
