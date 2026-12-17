@@ -12,14 +12,14 @@ hv_events(series, max_gap, threshold = NULL, baseline = NULL)
 }
 \arguments{
 \item{block}{A bounded hv_block produced by hv_read_block.}
-\item{weights}{Native fractional coverage matrix or one such matrix per slot in a 3D array.}
+\item{weights}{Native fractional coverage matrix. hv_roi_series also accepts one such matrix per slot in a 3D array.}
 \item{band}{One measured band position. Use an endpoint-independent structural feature for tracking.}
-\item{coverage}{Minimum admissible fraction of requested area.}
+\item{coverage}{Minimum requested area fraction for regions or elapsed response time fraction for maps.}
 \item{policy}{Strict evidence by default. Where supported, explicitly request exploratory diagnostics or native-only descriptive support for stored instrument data.}
-\item{series}{Chronological output of hv_roi_series.}
+\item{series}{Chronological regional summary. hv_validate_series requires an intact hv_track_series result.}
 \item{max_gap}{Maximum interval in seconds for continuous integration or replay.}
 \item{threshold}{Optional rising crossing level. No interpolation is assumed.}
-\item{baseline}{Optional inclusive initial time interval in seconds. Use observed endpoints starting at the first observation with full support. Its sample mean is subtracted.}
+\item{baseline}{Inclusive initial time interval in seconds with observed endpoints. Its sample mean is subtracted. Required for maps and optional for hv_events.}
 }
 \value{
 A per-frame table with weighted summaries and support or a list of duration, area, mean, crossing evidence and censoring status.

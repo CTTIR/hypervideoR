@@ -137,6 +137,28 @@ to [hyperannotatR](https://github.com/CTTIR/hyperannotatR) for review.
 spatial and clock errors. Time outside the observed anchor range stays
 unknown.
 
+Compare the proposed trajectory with the field at fixed image coordinates.
+This synthetic target moves through a pulse. A fixed pixel can change
+simply because the target crossed it.
+
+```r
+h <- hv_open(hv_example())
+b <- tryCatch(hv_read_block(h, bands = c(1, 7)), finally = hv_close(h))
+track <- hv_track(b, 25:39, 25:39, 1, radius = 3)
+w <- matrix(0, 64, 96)
+w[28:36, 28:36] <- 1
+proposal <- hv_track_series(b, track, w, band = 2, max_gap = .25)
+hv_events(proposal, .25)$duration
+m <- hv_response_map(b, 2, b$frames$time[c(1, 3)], max_gap = .25)
+m$peak_time[32, 40]
+```
+
+![Mean change at fixed coordinates and the fraction of supported response time.](man/figures/motion-and-regions-fixed-grid-1.png)
+
+The [worked example](guides/motion-and-regions.md) checks the proposals
+against the programmed trajectory. For recorded imagery, keep the motion
+review, the temporal support and the original measurement units together.
+
 ## Native file workflows
 
 ```r

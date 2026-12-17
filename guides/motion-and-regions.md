@@ -112,6 +112,76 @@ Comparing these traces provides a sensitivity check. Calling the second
 curve motion-corrected in an experiment would require independent evidence
 that the mask stayed attached to the intended structure.
 
+## Test the moving mask and the fixed grid separately
+
+Propagate only the central seed weights. The code checks every recovered
+mean against the independently programmed mask. Changing a displacement,
+using the same native band for tracking and measurement, or moving the
+seed outside the structural patch invalidates the procedure.
+
+
+``` r
+proposed <- hv_track_series(b, track, fixed, band = 2, max_gap = .25)
+hv_validate_series(proposed, b$provenance$product)
+if (!isTRUE(all.equal(proposed$value, z$value))) {
+  cli::cli_abort("Check the moving means.", class = "hv_example")
+}
+proposed[c(1, 9, 17), c("time", "dx", "value", "motion_state", "accepted")]
+#>    time dx    value motion_state accepted
+#> 1   0.0  0 236.9136         seed    FALSE
+#> 9   1.6  8 571.5309     proposed    FALSE
+#> 17  3.2 16 236.9136     proposed    FALSE
+```
+
+For the fixed grid, subtract each pixel's mean over the first three
+observations. Integrate from observation three through the end using
+measured seconds. Divide by the covered duration to recover mean change.
+The default coverage of one requires every interval. A lower threshold
+can admit very different observation windows, so always compare support.
+
+
+``` r
+base_time <- b$frames$time[c(1, 3)]
+m <- hv_response_map(b, band = 2, baseline = base_time, max_gap = .25)
+hv_validate_response(m, b$provenance$product)
+draw_map <- function(z, title, limits, colours) {
+  rows <- rev(seq_len(nrow(z)))
+  image(t(z[rows, ]), col = colours, zlim = limits, asp = 2 / 3,
+        main = title, axes = FALSE, xlab = "", ylab = "", useRaster = TRUE)
+  missing <- which(is.na(z), arr.ind = TRUE)
+  if (nrow(missing)) {
+    points((missing[, 2] - 1) / (ncol(z) - 1),
+           1 - (missing[, 1] - 1) / (nrow(z) - 1), pch = 15,
+           col = "#52677b", cex = .4)
+  }
+  box(col = "#b0bec5")
+}
+op <- par(mfrow = c(1, 2), mar = c(2.2, .5, 2.4, .5))
+draw_map(m$mean, "Mean change (native)", c(-400, 400),
+         hcl.colors(101, "Blue-Red 3"))
+mtext("Blue -400     White 0     Red +400", side = 1, line = .7, cex = .9)
+draw_map(m$coverage, "Time coverage", c(0, 1), hcl.colors(101, "Viridis"))
+mtext("Purple 0     Yellow 1", side = 1, line = .7, cex = .9)
+```
+
+<div class="figure">
+<img src="../man/figures/motion-and-regions-fixed-grid-1.png" alt="The moving target leaves a trail of positive and negative changes over fixed coordinates. Missing baseline and invalid areas have no supported duration."  />
+<p class="caption">plot of chunk fixed-grid</p>
+</div>
+
+``` r
+par(op)
+m$peak_time[32, 40]
+#> [1] 1.6
+```
+
+Grey marks missing signal in the first panel. White denotes zero change.
+Check the corresponding support in the second panel. A peak time is the earliest
+observed maximum among supported interval endpoints. The moving texture
+also contributes to the response, so a spatial pattern alone cannot
+establish a physiological change. Reference noise and serial dependence
+would need separate uncertainty analyses.
+
 ## Stop at loss of support
 
 

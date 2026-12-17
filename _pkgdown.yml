@@ -33,4 +33,5 @@ reference:
     contents:
       - hv_register
       - hv_roi_series
+      - hv_track_series
       - hv_playhead

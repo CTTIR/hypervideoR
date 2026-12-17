@@ -1,5 +1,10 @@
 # hypervideoR 0.1.0
 
+* Follow seed masks with checked translation proposals. Recompute older
+  tracks before use to bind their original patch to the displacements.
+* Add fixed-grid baseline response maps with elapsed duration, coverage,
+  signed area, mean change, observed peak and peak timing.
+
 * Wrap long function signatures so the PDF manual shows every argument.
 
 * Bind native samples, band evidence and geometry to the quality record.

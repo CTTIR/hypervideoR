@@ -6,6 +6,20 @@
 .reader_version <- function(package) {
   as.character(utils::packageVersion(package))
 }
+.timeline_reader <- function(session, mode) {
+  factory <- tryCatch(
+    .reader_api("cuvis.r", "cuvis_slot_reader"),
+    hv_unavailable = function(e) NULL
+  )
+  if (is.function(factory)) {
+    return(factory(session, mode = mode))
+  }
+  read <- .reader_api("cuvis.r", "cuvis_read_slot")
+  function(slot, rows, cols) {
+    read(session, slot, rows = rows, cols = cols, mode = mode)
+  }
+}
+
 .instrument <- function(path, stream, profile, acquisition_id, sha, mode) {
   .guard(
     file.exists(path) && !dir.exists(path),
@@ -74,14 +88,15 @@
       "profile",
       "Explicit processing requires the cube stream."
     )
-    for (j in which(i$status == "ok")) {
-      derived <- .reader_api("cuvis.r", "cuvis_read_slot")(
-        s,
-        j,
-        rows = 1L,
-        cols = 1L,
-        mode = mode
-      )
+    read <- .timeline_reader(s, mode)
+    present <- which(i$status == "ok")
+    for (n in seq_along(present)) {
+      j <- present[n]
+      derived <- read(j, rows = 1L, cols = 1L)
+      # SDK buffers live outside the R heap.
+      if (n %% 8L == 0L) {
+        invisible(gc())
+      }
       .guard(
         derived$status == "ok",
         "unavailable",
