@@ -380,6 +380,34 @@ adapters check the calibrated block before use. Uncertainty for a
 regional mean requires an additional covariance model. A shared
 multiplier error does not shrink with the number of pixels.
 
+## Pin the requested block before handing it on
+
+Save the product key alongside the selection. The example uses a second,
+perfectly readable window with different bands. A correct reader must
+still reject it as a substitute.
+
+
+``` r
+expected <- tile$provenance$product
+hv_validate_block(tile, expected)
+reader <- hv_open(hv_example())
+other <- tryCatch(hv_read_block(reader, slots = 9, bands = 1),
+                  finally = hv_close(reader))
+tryCatch(hv_validate_block(other, expected),
+         hv_identity = function(e) "Different selection detected")
+#> [1] "Different selection detected"
+other$bands
+#>   native_index wavelength wavelength_evidence
+#> 1            1        480     caller_declared
+```
+
+The key identifies a request. For `policy = "native"` the additional
+observation digest covers the values, frame identifiers, support, band
+axis and geometry. Re-read older native blocks from source before reuse.
+Neither digest authenticates a certificate. An explicit TIVITA profile
+with `evidence = list(wavelengths = "nominal")` keeps those centres in
+`nominal_nm` and leaves the measured axis unavailable.
+
 ## Continue in the suite
 
 

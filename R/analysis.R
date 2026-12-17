@@ -177,6 +177,7 @@ hv_track <- function(
     "geometry",
     "Require a rectangular seed and bounded positive threshold settings."
   )
+  seed <- list(rows = r, cols = cx, band = k)
   plane <- function(i) {
     a <- matrix(block$values[, , k, i], d[1], d[2])
     ok <- block$valid[, , k, i]
@@ -199,6 +200,7 @@ hv_track <- function(
     reason = "needs_reanchor",
     accepted = FALSE
   )
+  .guard(f$state[1] == "present", "quality", "Start on a present frame.")
   out[1, c("dx", "dy")] <- 0
   out$visibility[1] <- "seed"
   out$reason[1] <- "manual"
@@ -206,7 +208,10 @@ hv_track <- function(
   for (i in 2:nrow(f)) {
     b <- plane(i)
     z <- .match_patch(a, b, r, cx, radius)
-    why <- if (f$segment[i] != f$segment[i - 1] || f$state[i] != "present") {
+    why <- if (
+      f$segment[i] != f$segment[i - 1] || f$state[i] != "present" ||
+        !isFALSE(f$break_before[i])
+    ) {
       "gap"
     } else if (is.null(z)) {
       "no_support"
@@ -265,6 +270,7 @@ hv_track <- function(
   attr(out, "support_reason") <- f$support_reason
   attr(out, "source_product") <- block$provenance$product
   attr(out, "source_digest") <- .hash(block)
+  attr(out, "seed") <- seed
   attr(out, "motion_digest") <- .motion_hash(out)
   out
 }
@@ -355,6 +361,7 @@ hv_roi_series <- function(
 
 hv_events <- function(series, max_gap, threshold = NULL, baseline = NULL) {
   s <- series
+  if (.tracked(s)) hv_validate_series(s)
   n <- nrow(s)
   .guard(
     is.data.frame(s) &&
@@ -553,6 +560,7 @@ hv_proposal <- function(
     attr(track, "revision"),
     attr(track, "source_product"),
     attr(track, "source_digest"),
+    attr(track, "seed"),
     attr(track, "policy")
   ))
 }

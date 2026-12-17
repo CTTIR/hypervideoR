@@ -68,6 +68,17 @@ test_that("scan windows recheck the sidecar and native layout at every read", {
   expect_error(hv_source(p, source_sha256 = "stale"), class = "hv_identity")
   x <- hv_source(p)
   y <- hv_source(q, profile = profile)
+  grid <- profile
+  grid$evidence <- list(wavelengths = "nominal")
+  nominal <- hv_source(q, profile = grid)
+  expect_true(all(is.na(nominal$bands$wavelength)))
+  expect_identical(nominal$bands$nominal_nm, c(505, 670))
+  expect_true(all(nominal$bands$wavelength_evidence == "nominal"))
+  expect_true(all(y$bands$wavelength_evidence == "caller_declared"))
+  grid$evidence$wavelengths <- "unavailable"
+  withheld <- hv_source(q, profile = grid)
+  expect_true(all(is.na(withheld$bands$wavelength)))
+  expect_true(all(withheld$bands$wavelength_evidence == "unavailable"))
   expect_identical(x$topology, "single_scan")
   expect_identical(x$quantity$gain, 0.01)
   expect_error(hv_open(x, q), class = "hv_identity")
@@ -125,6 +136,18 @@ test_that("scan windows recheck the sidecar and native layout at every read", {
   expect_error(hv_events(series, 1), class = "hv_quality")
   expect_equal(hv_quality_report(native)$word_missing, c(12, 12))
   expect_equal(.plot_unit(native), "native only")
+  expect_true(hv_validate_block(native, native$provenance$product))
+  for (field in c("signal", "row", "nm", "id", "removed", "scope")) {
+    changed <- native
+    if (field == "signal") changed$values[1] <- 1000
+    if (field == "row") changed$geometry$rows[1] <- 12
+    if (field == "nm") changed$bands$wavelength[1] <- 591
+    if (field == "id") changed$frames$frame_id[1] <- "other"
+    if (field == "removed") changed$provenance$observation_sha256 <- NULL
+    if (field == "scope") changed$provenance$policy <- "strict"
+    expect_error(hv_quality_report(changed))
+  }
+  expect_error(hv_validate_block(native, "different"), class = "hv_identity")
   native$valid[1] <- FALSE
   expect_error(hv_quality_report(native), class = "hv_quality")
   qc$ambient <- TRUE

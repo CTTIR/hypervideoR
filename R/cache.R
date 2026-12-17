@@ -95,7 +95,7 @@
   x <- .src(h)
   # Resolve selectors and defaults before forming a content address.
   key <- .hash(list(
-    schema = if (args$policy == "native") "cache/native-v1" else "cache/v1",
+    schema = if (args$policy == "native") "cache/native-v2" else "cache/v1",
     interpretation = x$interpretation,
     slot = slot,
     args = args

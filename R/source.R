@@ -307,12 +307,19 @@ hv_source <- function(
   )
   .guard(
     length(wavelengths) == d[3] &&
-      is.numeric(wavelengths) &&
+      is.numeric(wavelengths) && is.null(dim(wavelengths)) &&
       is.logical(band_valid) &&
       identical(dim(band_valid), as.integer(d[3:4])),
     "profile",
     "Inconsistent spectral axis."
   )
+  if (backend == "memory") {
+    known <- wavelengths[!is.na(wavelengths)]
+    .guard(
+      !any(is.nan(wavelengths)) && all(is.finite(known) & known > 0),
+      "profile", "Use positive finite band centres or NA."
+    )
+  }
   frames <- data.frame(
     frame_id = paste(sha, stream, ids, sep = "/"),
     slot = ids,
@@ -323,6 +330,19 @@ hv_source <- function(
     frame_flags = frame_flags,
     .clock(.ticks(ticks, n), tick_seconds, as.character(clock_id), states)
   )
+  bands <- data.frame(native_index = seq_len(d[3]), wavelength = wavelengths)
+  bands$wavelength_evidence <- ifelse(
+    is.na(wavelengths), "unavailable",
+    if (backend == "cuvis") "device" else "caller_declared"
+  )
+  if (backend == "tivita") {
+    evidence <- profile$evidence$wavelengths
+    if (identical(evidence, "nominal") || identical(evidence, "unavailable")) {
+      if (identical(evidence, "nominal")) bands$nominal_nm <- wavelengths
+      bands$wavelength <- NA_real_
+      bands$wavelength_evidence <- evidence
+    }
+  }
   .seal(list(
     schema = "hsi/v1",
     backend = backend,
@@ -332,7 +352,7 @@ hv_source <- function(
     shape = as.integer(d),
     profile = profile,
     frames = frames,
-    bands = data.frame(native_index = seq_len(d[3]), wavelength = wavelengths),
+    bands = bands,
     band_valid = band_valid,
     quantity = quantity,
     tick_seconds = tick_seconds,

@@ -14,3 +14,4 @@
 ^guides$
 ^tools/render-guides[.]R$
 ^tools/render-replay[.]R$
+^cran-comments\.md$

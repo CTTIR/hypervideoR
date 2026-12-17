@@ -11,8 +11,8 @@ Seek by original frame key or one-based slot, suppress stale results and show di
 hv_playhead(h)
 hv_view(p, ticket = NULL, ...)
 hv_seek(p, slot)
-hv_viewer(h, limits, rows = NULL, cols = NULL, band = 1L, max_gap = Inf, policy = c("strict",
-    "native"))
+hv_viewer(h, limits, rows = NULL, cols = NULL, band = 1L, max_gap = Inf,
+    policy = c("strict", "native"))
 }
 \arguments{
 \item{h}{An open process-local reader.}

@@ -32,10 +32,10 @@ b$frames[1:4, c("slot", "capture_tick", "time", "segment")]
 #> 3    3          400 0.40       1
 #> 4    4          580 0.58       1
 b$bands[c(1, 7, 17), ]
-#>    native_index wavelength
-#> 1             1        480
-#> 7             7        600
-#> 17           17        800
+#>    native_index wavelength wavelength_evidence
+#> 1             1        480     caller_declared
+#> 7             7        600     caller_declared
+#> 17           17        800     caller_declared
 ```
 
 Read dimensions as **row, column, band, slot**. Selectors in a block are
@@ -180,6 +180,33 @@ tryCatch(
 The viewer connects adjacent eligible measurements and marks excluded or
 unresolved values separately. Turning off the overlay exposes the underlying
 image for inspection. It leaves all analysis masks unchanged.
+
+## Check the support behind the peak
+
+At the pulse centre, compare the central region with the whole detector.
+Keep unknown pixels separate from rejected ones. The quality map spans
+17 bands per pixel, so a pixel count and a sample count answer different
+questions.
+
+
+``` r
+q <- hv_quality_report(b)
+q[q$slot == 9, c("pixels", "samples", "included", "excluded", "unknown")]
+#>   pixels samples included excluded unknown
+#> 9   6144  104448   103258      595     595
+state <- b$valid[, , 7, 9]
+table(region = ifelse(w > 0, "central", "outside"),
+      status = ifelse(is.na(state), "unknown",
+                      ifelse(state, "included", "excluded")))
+#>          status
+#> region    excluded included unknown
+#>   central        0       81       0
+#>   outside       35     5993      35
+```
+
+In this example every central pixel is supported. A change to the region
+would also change the population behind the trace. Save the region and
+the quality counts with the peak.
 
 ## Continue with a specific question
 

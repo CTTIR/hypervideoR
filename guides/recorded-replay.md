@@ -148,6 +148,29 @@ text(6, 8, "No supported interval", col = "#123b51")
 <p class="caption">plot of chunk plot</p>
 </div>
 
+## Compare the recorded duration with a naive integral
+
+A spreadsheet that simply removes blank rows joins observations across
+the interruption. Quantify that error on the known synthetic signal.
+
+
+``` r
+keep <- which(is.finite(r$value))
+v <- r$value[keep]
+rectangles <- diff(r$time[keep]) * (v[-1] + v[-length(v)]) / 2
+data.frame(method = c("contiguous", "drop missing rows"),
+           seconds = c(event$duration, diff(range(r$time[keep]))),
+           area = c(event$area, sum(rectangles)))
+#>              method seconds   area
+#> 1        contiguous       4  58.04
+#> 2 drop missing rows      12 174.12
+```
+
+Both calculations use identical measured values. The difference is
+entirely the assumed path through the gap. A supported duration of four
+seconds leaves eight seconds outside the estimate. Report the duration
+with the integral when comparing recordings.
+
 ## Move to measured inputs
 
 For a single TIVITA scan, declare the row order only after verifying the

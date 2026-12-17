@@ -77,11 +77,33 @@
   ))
 }
 
+.observation_digest <- function(b) {
+  # Bind the actual observation as well as the request. Cache location is
+  # operational metadata and may differ between equivalent reads.
+  p <- b$provenance
+  p$observation_sha256 <- p$cache_key <- NULL
+  .hash(list(
+    .portable_record(list(p, b$frames, b$geometry, b$quantity, b$bands)),
+    .store_hash(b$values), .store_hash(b$stored_quality)
+  ))
+}
+
+hv_validate_block <- function(block, expected = NULL) {
+  .block_shape(block)
+  .guard(
+    inherits(block, "hv_block") &&
+      (is.null(expected) || identical(block$provenance$product, expected)),
+    "identity", "Expected an indexed block from the selected product."
+  )
+  invisible(TRUE)
+}
+
 .check_support <- function(b) {
   p <- b$provenance
   if (
     identical(p$policy, "native") || !is.null(p[["support"]]) ||
-      !is.null(p$support_digest) || !is.null(b$frames$support_reason) ||
+      !is.null(p$support_digest) || !is.null(p$observation_sha256) ||
+      !is.null(b$frames$support_reason) ||
       !is.null(b$frames$support_scope)
   ) {
     .guard(
@@ -94,6 +116,10 @@
         identical(b$frames$support_scope, rep("native", nrow(b$frames))) &&
         identical(p$support_digest, .support_digest(b)),
       "quality", "Native support changed. Read the original block again."
+    )
+    .guard(
+      identical(p$observation_sha256, .observation_digest(b)),
+      "identity", "Missing or changed native data. Read the source again."
     )
   }
 }

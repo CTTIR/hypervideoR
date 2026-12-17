@@ -1,5 +1,17 @@
 # hypervideoR 0.1.0
 
+* Follow seed masks with checked translation proposals. Recompute older
+  tracks before use to bind their original patch to the displacements.
+* Add fixed-grid baseline response maps with elapsed duration, coverage,
+  signed area, mean change, observed peak and peak timing.
+
+* Wrap long function signatures so the PDF manual shows every argument.
+
+* Bind native samples, band evidence and geometry to the quality record.
+  Verify selections with `hv_validate_block()` and rebuild earlier native caches.
+* Keep explicitly nominal TIVITA centres separate from the measured axis.
+* Add paired motion, duration, coverage, handoff and latency examples.
+
 * Inspect acquisition-bound references with `hv_calibration_audit()`.
   Use `hv_quality_layout()` only for independently verified Cubert grids.
 * Carry reviewed TIVITA scale and raw panel results with their standard

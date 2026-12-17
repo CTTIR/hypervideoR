@@ -177,6 +177,7 @@ hv_read_block <- function(
   if (native) {
     result$provenance$support <- .native_contract()
     result$provenance$support_digest <- .support_digest(result)
+    result$provenance$observation_sha256 <- .observation_digest(result)
   }
   result
 }

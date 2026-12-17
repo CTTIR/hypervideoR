@@ -137,6 +137,25 @@ The check above detects a transposition error even though this matrix is
 square. The display is ordinal on both axes. If the source band grid is
 irregular, use its actual wavelengths for a spectrum.
 
+## Vary the coverage requirement
+
+Hold the signal, mask and region fixed. Sweep the minimum fraction of
+visible area and count the captures with a reportable mean. This gives
+a sensitivity analysis for a rule chosen before inspecting the result.
+
+```{r support-sensitivity}
+minimum <- c(.95, .98, .99, 1)
+observed <- vapply(minimum, function(level) {
+  result <- hv_roi_series(b, field, band = 7, coverage = level)
+  sum(is.finite(result$value))
+}, integer(1))
+data.frame(minimum, observed, absent = nrow(b$frames) - observed)
+```
+
+A constant mask can make the entire trace disappear at one threshold.
+Record the requested area and the accepted fraction together. Lowering a
+threshold after seeing the estimate would change the analysis rule.
+
 ## Report what remains uncertain
 
 Alongside a figure, record the product identifier, source band, requested

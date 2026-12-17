@@ -317,6 +317,7 @@ hv_scan_series <- function(
     metadata = list(sources = scans),
     topology = "registered_scans"
   )
+  v$bands <- first$bands
   if (!is.null(first$frames$stored_flags)) {
     v$frames$stored_flags <- unlist(lapply(scans, function(x) {
       x$frames$stored_flags

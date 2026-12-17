@@ -10,8 +10,8 @@ Fit an affine map or monotone clock calibration with independent holdout control
 \usage{
 hv_register(from, to, holdout, tolerance)
 hv_sync(from, to, holdout, tolerance, query = from)
-hv_track(block, rows, cols, band, radius = 5L, min_score = 0.85, min_margin = 0.03,
-    policy = c("strict", "exploratory"))
+hv_track(block, rows, cols, band, radius = 5L, min_score = 0.85,
+    min_margin = 0.03, policy = c("strict", "exploratory"))
 hv_proposal(block, track, slot, roi, layer, track_id, verified = FALSE)
 }
 \arguments{
@@ -28,7 +28,7 @@ hv_proposal(block, track, slot, roi, layer, track_id, verified = FALSE)
 \item{min_score}{Minimum patch correlation.}
 \item{min_margin}{Minimum separation from the runner-up.}
 \item{policy}{Strict evidence by default. Where supported, explicitly request exploratory diagnostics or native-only descriptive support for stored instrument data.}
-\item{track}{An unchanged tracking result.}
+\item{track}{An unchanged tracking result. Recompute tracks made before seed binding.}
 \item{slot}{One original one-based slot. For hv_seek an exact original frame key is also supported.}
 \item{roi}{An annotation ROI expressed in the block-local seed grid.}
 \item{layer}{Annotation layer.}
