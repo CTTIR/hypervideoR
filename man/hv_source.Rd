@@ -11,11 +11,13 @@
 Index measured slots with original identity, capture clock and validity. An isolated scan has no elapsed time. Supply explicit evidence for any physical conversion. A source descriptor is immutable. Different file interpretations have distinct digests. Native inspection stays available with incomplete metadata.
 }
 \usage{
-hv_source(manifest, stream = "cube", profile = list(), ticks = NULL, tick_seconds = 0.001,
-    vendor_id = NULL, quality = NULL, frame_flags = NULL, quantity = NULL, wavelengths = NULL,
-    band_valid = NULL, states = NULL, clock_id = NULL, acquisition_id = NULL, source_sha256 = NULL,
+hv_source(manifest, stream = "cube", profile = list(), ticks = NULL,
+    tick_seconds = 0.001, vendor_id = NULL, quality = NULL, frame_flags = NULL,
+    quantity = NULL, wavelengths = NULL, band_valid = NULL, states = NULL,
+    clock_id = NULL, acquisition_id = NULL, source_sha256 = NULL,
     mode = c("stored", "raw", "reflectance"))
-hv_validate(x, purpose = c("inspect", "physical", "time"), policy = c("strict", "exploratory"))
+hv_validate(x, purpose = c("inspect", "physical", "time"), policy = c("strict",
+    "exploratory"))
 hv_frame_index(x)
 hv_manifest(x)
 hv_time_axis(x)

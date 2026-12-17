@@ -13,9 +13,9 @@ Open a descriptor in the current process. hv_validate_block returns invisible TR
 \usage{
 hv_open(x, resolver = NULL, budget_bytes = 256 * 1024^2)
 hv_close(h)
-hv_read_block(h, slots = NULL, rows = NULL, cols = NULL, bands = NULL, space = c("storage",
-    "display"), values = c("native", "physical"), policy = c("strict", "exploratory",
-    "native"), budget_bytes = NULL)
+hv_read_block(h, slots = NULL, rows = NULL, cols = NULL, bands = NULL,
+    space = c("storage", "display"), values = c("native", "physical"),
+    policy = c("strict", "exploratory", "native"), budget_bytes = NULL)
 hv_walk(h, FUN, slots = NULL, ...)
 hv_channel(h, slot, key, rows = NULL, cols = NULL, bands = NULL)
 hv_quality_report(block)

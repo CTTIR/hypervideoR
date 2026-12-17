@@ -34,7 +34,7 @@ for(i in names(chapters)){
  fn <- chapters[[i]]
  docs <- paste0("\\alias{",fn,"}")
  usage <- vapply(fn,function(j) {
-  txt <- deparse(args(env[[j]]),width.cutoff=78)
+  txt <- deparse(args(env[[j]]),width.cutoff=60)
   txt <- sub("^function ",j,txt)
   paste(trimws(txt[-length(txt)],which="right"),collapse="\n")
  },character(1))

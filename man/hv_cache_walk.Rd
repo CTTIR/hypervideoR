@@ -5,9 +5,10 @@
 Read one slot at a time, retaining verified HDF5 chunks in the dedicated hypervideoR-v1 subdirectory. Evict older committed files first. The reader budget bounds the selection and HDF5 checks. The callback still receives every requested slot after resumption. Use idempotent outputs. Reconstructed sources with unresolved references refuse caching. A stale lock requires manual inspection after the writer exits. A failed operation can leave extra staged bytes. Use local storage and one writer per directory.
 }
 \usage{
-hv_cache_walk(h, directory, FUN, slots = NULL, rows = NULL, cols = NULL, bands = NULL,
-    space = c("storage", "display"), values = c("native", "physical"), policy = c("strict",
-        "exploratory", "native"), disk_bytes = 1024^3)
+hv_cache_walk(h, directory, FUN, slots = NULL, rows = NULL, cols = NULL,
+    bands = NULL, space = c("storage", "display"), values = c("native",
+        "physical"), policy = c("strict", "exploratory", "native"),
+    disk_bytes = 1024^3)
 }
 \arguments{
 \item{h}{An open process-local reader.}

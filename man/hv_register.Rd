@@ -10,8 +10,8 @@ Fit an affine map or monotone clock calibration with independent holdout control
 \usage{
 hv_register(from, to, holdout, tolerance)
 hv_sync(from, to, holdout, tolerance, query = from)
-hv_track(block, rows, cols, band, radius = 5L, min_score = 0.85, min_margin = 0.03,
-    policy = c("strict", "exploratory"))
+hv_track(block, rows, cols, band, radius = 5L, min_score = 0.85,
+    min_margin = 0.03, policy = c("strict", "exploratory"))
 hv_proposal(block, track, slot, roi, layer, track_id, verified = FALSE)
 }
 \arguments{
