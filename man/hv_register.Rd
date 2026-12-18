@@ -5,13 +5,13 @@
 \alias{hv_proposal}
 \title{Spectral registration}
 \description{
-Fit an affine map or monotone clock calibration with independent holdout controls. The conservative integer translation tracker requires continuous observations. Flat, ambiguous, unsupported, boundary or inconsistent matches stop propagation. Use a new seed after loss. Treat every match as a proposal. Proposal identifiers replace slash delimiters with colons for transport and retain the original source frame key. Review the transform before calling the annotation importer. Do not equate image matching with sensor calibration.
+Fit an affine map or monotone clock calibration with independent holdout controls. The conservative integer translation tracker requires continuous observations. Give max_gap in seconds to stop before comparing patches across a long interval. The default Inf imposes no extra elapsed limit. Missing observations, clock resets and acquisition boundaries always break a track. Flat, ambiguous, unsupported, boundary or inconsistent matches stop propagation. Use a new seed after loss. Treat every match as a proposal. Proposal identifiers replace slash delimiters with colons for transport and retain the original source frame key. Review the transform before calling the annotation importer. Do not equate image matching with sensor calibration.
 }
 \usage{
 hv_register(from, to, holdout, tolerance)
 hv_sync(from, to, holdout, tolerance, query = from)
 hv_track(block, rows, cols, band, radius = 5L, min_score = 0.85,
-    min_margin = 0.03, policy = c("strict", "exploratory"))
+    min_margin = 0.03, policy = c("strict", "exploratory"), max_gap = Inf)
 hv_proposal(block, track, slot, roi, layer, track_id, verified = FALSE)
 }
 \arguments{
@@ -28,6 +28,7 @@ hv_proposal(block, track, slot, roi, layer, track_id, verified = FALSE)
 \item{min_score}{Minimum patch correlation.}
 \item{min_margin}{Minimum separation from the runner-up.}
 \item{policy}{Strict evidence by default. Where supported, explicitly request exploratory diagnostics or native-only descriptive support for stored instrument data.}
+\item{max_gap}{Maximum interval in seconds for continuous integration or replay.}
 \item{track}{An unchanged tracking result. Recompute tracks made before seed binding.}
 \item{slot}{One original one-based slot. For hv_seek an exact original frame key is also supported.}
 \item{roi}{An annotation ROI expressed in the block-local seed grid.}

@@ -46,10 +46,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 **CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-Choose the acquisition type before choosing a model. A single scan, an
+Specify the type of acquisition before selecting the model. A single scan, an
 auxiliary photograph, a measured sequence and registered repeat scans carry
-different evidence about geometry and time. The executable examples below
-use a small synthetic source. Two functions are provided for local files.
+different evidence about geometry and time. The executable examples below use
+a small synthetic source. Two functions are provided for local files.
 
 ## Check the environment
 
@@ -64,11 +64,11 @@ source manifest locally. It may contain sensitive acquisition information.
 
 ## Read a TIVITA scan
 
-Use **tivis.r** for the scan header and native windows. This example needs
-the window and profile functions from the current reader. If an older
-installation lacks them, install the current [tivis.r](https://github.com/CTTIR/tivis.r)
+Use **tivis.r** for the scan header and native windows. This example needs the
+window and profile functions from the current reader. If an older installation
+lacks them, install the current [tivis.r](https://github.com/CTTIR/tivis.r)
 before working with native files. The function returns storage coordinates
-unless you request display coordinates and supply a verified row order.
+unless display coordinates are requested and a verified row order is supplied.
 
 ```{r scan}
 read_scan <- function(path, profile = list(), space = "storage") {
@@ -124,9 +124,9 @@ head(rec$index[c("slot", "time", "state", "frame_flags")])
 table(rec$block$valid, useNA = "always")
 ```
 
-You can call this function repeatedly in the same R process. Call
-`cuvis.r::cuvis_shutdown()` **once, after the last reader closes**.
-Restart R before initialising the SDK again after shutdown.
+Repeated calls to this function are possible within the same R process. Call
+`cuvis.r::cuvis_shutdown()` **once, after the last reader closes**. Restart R
+before initialising the SDK again after shutdown.
 
 A stored single shot uses one slot. For a recording, choose original slots
 after inspecting the index. Use `hv_channel(h, slot, key)` while the reader
@@ -201,10 +201,10 @@ light cannot locate those pixels. Do not select or correct them by guesswork.
 
 **Comparing frames.** First describe the entire requested region at the
 default coverage of one. If its support changes, a second estimate on the
-intersection of supported positions answers a different question. Report
-the original area and retained fraction together. For a registered, fixed
-grid, the following function keeps exactly the same coordinates across
-all selected bands and slots. A moving target needs a reviewed track.
+intersection of supported positions answers a different question. Report the
+original area and retained fraction together. For a registered, fixed grid,
+the coordinates are retained unchanged across all selected bands and slots by
+the following function. A moving target needs a reviewed track.
 
 ```{r common-support}
 fixed_grid <- function(b, band) {

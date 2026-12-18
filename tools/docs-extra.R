@@ -8,6 +8,32 @@ param <- c(param,block="A bounded hv_block produced by hv_read_block.",
   exposure="Documented exposure policy for scan timing.")
 description["storage"] <- "Persist a bounded tile or assemble verified same-grid repeats. HDF5 datasets use slot, band, row, column order in Python. Reconstructed Cubert windows with an original plane also carry stored_quality. Joint support requires both original and reconstructed quality. A quality word of -1 indicates unavailable data. Logical masks use 0 for false, 1 for true and 2 for unknown. Use only trusted local files. Checksums guard against corruption. The JSON record carries precision-preserving tick strings and geometry. Exposure declarations never create a line clock."
 value["storage"] <- "An invisible path, a checked spectral block, or an indexed registered scan series."
+chapters$continuity <- "hv_time_runs"
+param["min_frames"] <- "Minimum observations in a candidate run, at least two."
+param["flags"] <- "By default require clear frame words. Use 'retain' for timing diagnostics including warnings and unknown frame quality."
+description["continuity"] <- paste(
+  "Plan contiguous selections before reading spectral windows. Supply an indexed",
+  "sequence, an open reader or an ordered block. Keep only present, timed slots.",
+  "Require zero frame flags including the original word when stored separately.",
+  "Set flags to 'retain' to inspect the capture clock regardless of frame warnings.",
+  "Start a new run at a slot discontinuity, a clock change, a duplicate or reversed",
+  "time, a segment boundary or an interval longer than max_gap. Equality counts",
+  "as continuous. For subtraction roundoff the allowance is four machine epsilons",
+  "times the larger absolute endpoint, capped at one ten-billionth of max_gap.",
+  "Each candidate still requires independent checks of pixel and band support,",
+  "quantity, spatial correspondence and study design. For recorded Cubert",
+  "sessions, inspect the intended reconstruction before interpreting its flags."
+)
+value["continuity"] <- paste(
+  "A list with runs, slots, source, settings and a revision digest. The runs table",
+  "includes short runs, even isolated observations. Use first_slot and last_slot",
+  "as inclusive original slot bounds. Duration in seconds spans the first and last",
+  "capture. Candidate means sufficient length under the requested screen.",
+  "The slots ledger retains every frame key and records the frame_status,",
+  "reason for starting or continuing a run or excluding a slot, and run number",
+  "(missing for excluded slots). The source is the sequence interpretation or",
+  "block product digest. No samples are read from disk, interpolated or calibrated."
+)
 chapters$registration <- c("hv_register","hv_sync","hv_track","hv_proposal")
 chapters$trajectories <- c("hv_roi_series","hv_events")
 chapters$playback <- c("hv_playhead","hv_view","hv_seek","hv_viewer")
@@ -29,7 +55,7 @@ param <- c(param, from="Finite source landmarks (a two-column matrix) or ordered
   baseline="Optional inclusive initial time interval in seconds. Use observed endpoints starting at the first observation with full support. Its sample mean is subtracted.",
   p="A playhead tied to an open reader.",ticket="Revision returned by hv_seek, or NULL for current.",
   limits="Two fixed native display limits. Values outside are clipped only for presentation.")
-description["registration"] <- "Fit an affine map or monotone clock calibration with independent holdout controls. The conservative integer translation tracker requires continuous observations. Flat, ambiguous, unsupported, boundary or inconsistent matches stop propagation. Use a new seed after loss. Treat every match as a proposal. Proposal identifiers replace slash delimiters with colons for transport and retain the original source frame key. Review the transform before calling the annotation importer. Do not equate image matching with sensor calibration."
+description["registration"] <- "Fit an affine map or monotone clock calibration with independent holdout controls. The conservative integer translation tracker requires continuous observations. Give max_gap in seconds to stop before comparing patches across a long interval. The default Inf imposes no extra elapsed limit. Missing observations, clock resets and acquisition boundaries always break a track. Flat, ambiguous, unsupported, boundary or inconsistent matches stop propagation. Use a new seed after loss. Treat every match as a proposal. Proposal identifiers replace slash delimiters with colons for transport and retain the original source frame key. Review the transform before calling the annotation importer. Do not equate image matching with sensor calibration."
 description["trajectories"] <- "Weight signal values by visible area. The median describes included pixel values without fractional weighting. Event summaries require one sequence and clock when those identifiers are available. Strict summaries exclude unknown support. Explicit exploratory summaries retain finite unknowns with counts. A trapezoid contributes only within an ordered, contiguous and qualified interval. Report excluded duration, crossing brackets, unresolved endpoints and support alongside every estimate."
 description["playback"] <- "Seek by original frame key or one-based slot, suppress stale results and show diagnostic native bands, flag overlays, and a linked pixel spectrum. Only eligible pixel values are joined across adjacent bands. Magenta and grey points show excluded and unresolved values. Viewer controls use measured frame intervals and pause at discontinuities. Use the left and right arrow keys to step and space to play or pause outside input controls. Actual playback can be slower than acquisition. Keep the reader open for the life of the application."
 value["registration"] <- "A fitted mapping with residuals, a slot table of proposed displacements or a pair of records and transforms for hyperannotatR."
@@ -44,6 +70,12 @@ value["cache"] <- "A receipt with original slot, cache key, reuse flag and commi
 param["slot"] <- "One original one-based slot. For hv_seek an exact original frame key is also supported."
 
 examples <- list(
+  continuity = c(
+    "x <- hv_example(gap = TRUE)",
+    "screen <- hv_time_runs(x, max_gap = .25, min_frames = 4)",
+    "screen$runs",
+    "screen$slots[8:10, c('slot', 'time', 'reason', 'run')]"
+  ),
   index = c(
     "x <- hv_source(array(1:24, c(2, 3, 1, 4)), ticks = c(0, 71, 143, 214))",
     "hv_frame_index(x)[c('slot', 'time', 'state')]",

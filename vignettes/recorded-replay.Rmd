@@ -47,9 +47,9 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 **CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
 
 A sequence can contain missing images, repeated device identifiers or
-irregular intervals. Keeping all original slot positions lets us describe
-what was observed and what was lost. This example uses synthetic values in
-native units and works without a vendor runtime.
+irregular intervals. Retaining the original position of each slot permits a
+distinction between observed and lost images. This example uses synthetic
+values in native units and works without a vendor runtime.
 
 ## Keep the original clock
 
@@ -99,8 +99,8 @@ hv_view(cursor, rows = 3, cols = 4)$values
 ## Inspect a region on its native grid
 
 Read one short temporal window. For larger sources, iterate over bounded
-windows with `hv_walk()` and retain the summaries needed for analysis.
-Here the same region is visible in each measured image. A moving target
+windows with `hv_walk()` and retain the summaries needed for analysis. In this
+example, the same region is visible in each measured image. A moving target
 would require separately reviewed weights for each slot.
 
 ```{r}
@@ -140,8 +140,8 @@ text(6, 8, "No supported interval", col = "#123b51")
 
 ## Compare the recorded duration with a naive integral
 
-A spreadsheet that simply removes blank rows joins observations across
-the interruption. Quantify that error on the known synthetic signal.
+Removing blank rows in a spreadsheet joins observations across the
+interruption. Quantify that error on the known synthetic signal.
 
 ```{r compare-integration}
 keep <- which(is.finite(r$value))

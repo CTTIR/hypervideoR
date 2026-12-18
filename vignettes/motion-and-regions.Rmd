@@ -46,8 +46,8 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 **CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-A fixed region measures the field under a coordinate. A moving region
-measures the field under a target. This experiment separates those
+For a fixed region, the field is measured at a given coordinate. For a moving
+region, it is measured under the target. This experiment separates those
 questions and gives an independent check on the translation.
 
 ## Track structure independently of the response
@@ -57,16 +57,17 @@ library(hypervideoR)
 h <- hv_open(hv_example())
 b <- tryCatch(hv_read_block(h, bands = c(1, 7)), finally = hv_close(h))
 hv_plot(b, limits = c(0, 700), band = 1)
-track <- hv_track(b, rows = 25:39, cols = 25:39, band = 1, radius = 3)
+track <- hv_track(b, rows = 25:39, cols = 25:39, band = 1, radius = 3,
+                  max_gap = .25)
 track[c(1, 2, 9, 17), c("slot", "dx", "dy", "score", "reverse_error",
                         "visibility", "accepted")]
 ```
 
-The 480 nm structural channel contains no pulse. We reserve 600 nm for
-analysis. The tracker searches integer offsets near the previous patch.
-It checks correlation, distance from the runner-up and the reverse match.
-It stops at ambiguous matches, search boundaries or unsupported patches.
-A high score indicates similar texture. It cannot identify anatomy.
+The 480 nm structural channel contains no pulse. The band at 600 nm is
+reserved for analysis. The tracker searches integer offsets near the previous
+patch. It checks correlation, distance from the runner-up and the reverse
+match. It stops at ambiguous matches, search boundaries or unsupported
+patches. A high score indicates similar texture. It cannot identify anatomy.
 
 ## Check every displacement against a known trajectory
 
@@ -185,6 +186,12 @@ if (lost$reason[9] != "gap" || any(is.finite(lost$dx[9:17]))) {
 }
 ```
 
+A large time jump can also occur between consecutive slot numbers. Supply
+a study-specific `max_gap` to `hv_track()` so that no patch comparison or
+annotation proposal crosses that interval. The default has no elapsed
+limit. A limit supplied only to `hv_track_series()` screens the summary
+later, after the proposals have been made.
+
 Start a new block at the first trustworthy observation and seed it again.
 Do not fill missing offsets with zero. Record a new track identity when
 continuity cannot be established.
@@ -211,8 +218,8 @@ differences as independent replicates would overstate the evidence.
 ## Verify the coordinate transform separately
 
 Pixel centres in geometry transforms are zero-based. Selectors in R are
-one-based. Here a synthetic second grid shifts points two columns right
-and one row up. Keep two landmarks out of the fit.
+one-based. In the second synthetic grid, points are displaced by two columns
+to the right and one row upwards. Keep two landmarks out of the fit.
 
 ```{r geometry}
 from <- rbind(c(0, 0), c(90, 0), c(0, 60), c(90, 60), c(36, 24), c(61, 43))

@@ -46,10 +46,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 **CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-What changes as a target moves through a spectral recording? Start with a
-known signal, find its peak in space and wavelength, then measure how much
-time you can actually support. This example uses only **hypervideoR** and
-base R. All public figures use synthetic observations.
+What changes as a target moves through a spectral recording? Starting with a
+known signal, determine the spatial and spectral position of its peak. Then
+assess the duration supported by the observations. This example uses only
+**hypervideoR** and base R. All public figures use synthetic observations.
 
 ## Read the recording once
 
@@ -68,8 +68,8 @@ b$bands[c(1, 7, 17), ]
 ```
 
 Read dimensions as **row, column, band, slot**. Selectors in a block are
-one-based positions. If you request bands 7 and 1 in that order, position 1
-now addresses source band 7. Original identifiers stay in `b$bands` and
+one-based positions. If bands 7 and 1 are requested in this order, position 1
+refers to source band 7. Original identifiers stay in `b$bands` and
 `b$frames`. You can close the reader after obtaining a block.
 
 ## Compare frames on one scale
@@ -132,8 +132,8 @@ interrupted$event[c("duration", "excluded_duration")]
 ```
 
 One missing slot removes **two adjacent intervals**. Their durations add to
-0.40 seconds. No line spans the grey area. In this example the peak itself
-is unobserved, so even the maximum eligible measurement has changed.
+0.40 seconds. No line spans the grey area. The peak itself was not observed in
+this example. Consequently, even the maximum eligible measurement has changed.
 
 ## Inspect a pixel interactively
 

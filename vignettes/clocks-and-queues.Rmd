@@ -46,10 +46,62 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 **CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-Three clocks can answer three different questions. The capture clock tells
-you when a sample was acquired. A reference clock can align it with another
-measurement. A replay schedule tells you when software could deliver it
-under assumed load. Mixing these axes changes the scientific question.
+The three clocks refer to different aspects of timing. The capture clock
+indicates when a sample was acquired. A reference clock can align it with
+another measurement. A replay schedule tells you when software could deliver
+it under assumed load. Mixing these axes changes the scientific question.
+
+## Decide which observations can be analysed together
+
+A recorder can omit a slot or retain two frames several seconds apart
+under consecutive slot numbers. Suppose an analysis requires at least
+three measurements with at most 100 milliseconds between neighbours.
+This synthetic recording includes an absent slot, a gap in elapsed
+time, a frame warning and an unknown frame word.
+
+```{r clock-plan}
+library(hypervideoR)
+capture_ms <- c(0, 100, 200, NA, 400, 500, 1400, 1500, 1600, 1700, 1800, 1900)
+state <- rep("present", 12)
+state[4] <- "missing"
+words <- rep(0L, 12)
+words[4] <- words[11] <- NA_integer_
+words[8] <- 1L
+recording <- hv_source(
+  array(seq_len(12), c(1, 1, 1, 12)), ticks = capture_ms,
+  states = state, frame_flags = words
+)
+screen <- hv_time_runs(recording, max_gap = .1, min_frames = 3)
+timing <- hv_time_runs(recording, .1, min_frames = 3, flags = "retain")
+screen$runs
+screen$slots[c(4, 7, 8, 11), c("slot", "state", "time", "reason", "run")]
+```
+
+```{r run-ledger, fig.height=3.35, fig.cap="Frame warnings can divide a continuous recording into shorter runs.", fig.alt="The unfiltered clock supports a long run at slots seven to twelve. A frame warning and an unknown frame word split it into short runs."}
+op <- par(mar = c(4, 7, 1, 1))
+plot(1:12, rep(1, 12), type = "n", xlab = "Original slot", ylab = "",
+     axes = FALSE, ylim = c(.6, 2.8))
+axis(1, 1:12)
+axis(2, 1:2, c("Frame check", "Clock only"), las = 1, tick = FALSE)
+for (level in 1:2) {
+  audit <- list(screen, timing)[[level]]
+  runs <- audit$runs
+  col <- ifelse(runs$candidate, "#00796b", "#52677b")
+  segments(runs$first_slot, level, runs$last_slot, level, col = col, lwd = 3)
+  r <- audit$slots$run
+  points(1:12, rep(level, 12), pch = ifelse(is.na(r), 4, 16),
+         col = ifelse(is.na(r), "#bb423c", col[r]), cex = 1.4, lwd = 2)
+}
+legend("top", c("Candidate", "Too short", "Excluded"), horiz = TRUE,
+       bty = "n", pch = c(16, 16, 4), col = c("#00796b", "#52677b", "#bb423c"))
+par(op)
+```
+
+Only slots 1 to 3 pass both screens. The timed run from 7 to 12 splits at
+slots 8 and 11. The missing slot stays in the ledger. A zero frame word
+still leaves local pixel quality and calibration to check. An indexed
+source with no frame words has no candidates under the default policy.
+Use `flags = "retain"` to study its timing separately.
 
 ## Recover a small drift with independent checks
 
@@ -106,9 +158,10 @@ if (!all(rowSums(metrics[, 1:4]) == 17) || metrics[4, 1] != 17) {
 }
 ```
 
-The two policies that reject four slots can discard different measurements.
-Compare the original slot numbers before drawing a conclusion about peak
-height. A low latency among delivered samples alone can hide a high loss rate.
+Although both policies reject four slots, the measurements discarded can
+differ. Compare the original slot numbers before drawing a conclusion about
+peak height. A low latency among delivered samples alone can hide a high loss
+rate.
 
 ```{r ledger, fig.height=3.7, fig.alt="Rows of coloured symbols show which slots each of four replay policies rejected or delivered."}
 par(mar = c(4, 7, 2, 1))
@@ -179,6 +232,6 @@ rates <- vapply(capacity, function(n) {
 data.frame(capacity, t(round(rates, 3)))
 ```
 
-A larger queue can improve completion while leaving the number of timely
-updates unchanged. For quantitative replay, keep a separate record of
+Increasing the queue size can improve completion while the number of timely
+updates remains unchanged. For quantitative replay, keep a separate record of
 every original slot and its disposition.

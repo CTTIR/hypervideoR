@@ -26,7 +26,8 @@ hv_plot(b, limits = c(0, 700), band = 1)
 </div>
 
 ``` r
-track <- hv_track(b, rows = 25:39, cols = 25:39, band = 1, radius = 3)
+track <- hv_track(b, rows = 25:39, cols = 25:39, band = 1, radius = 3,
+                  max_gap = .25)
 track[c(1, 2, 9, 17), c("slot", "dx", "dy", "score", "reverse_error",
                         "visibility", "accepted")]
 #>    slot dx dy score reverse_error visibility accepted
@@ -199,6 +200,12 @@ if (lost$reason[9] != "gap" || any(is.finite(lost$dx[9:17]))) {
   cli::cli_abort("Tracking crossed a gap.", class = "hv_example")
 }
 ```
+
+A large time jump can also occur between consecutive slot numbers. Supply
+a study-specific `max_gap` to `hv_track()` so that no patch comparison or
+annotation proposal crosses that interval. The default has no elapsed
+limit. A limit supplied only to `hv_track_series()` screens the summary
+later, after the proposals have been made.
 
 Start a new block at the first trustworthy observation and seed it again.
 Do not fill missing offsets with zero. Record a new track identity when
