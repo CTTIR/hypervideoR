@@ -142,9 +142,11 @@ hv_track <- function(
   radius = 5L,
   min_score = .85,
   min_margin = .03,
-  policy = c("strict", "exploratory")
+  policy = c("strict", "exploratory"),
+  max_gap = Inf
 ) {
   policy <- match.arg(policy)
+  .gap_limit(max_gap, infinite = TRUE)
   .analysis_scope(block, policy)
   d <- .block_shape(block)
   f <- block$frames
@@ -206,14 +208,24 @@ hv_track <- function(
   out$reason[1] <- "manual"
   a <- plane(1L)
   for (i in 2:nrow(f)) {
+    if (
+      f$segment[i] != f$segment[i - 1] || f$state[i] != "present" ||
+        !isFALSE(f$break_before[i]) ||
+        !isTRUE(f$clock_id[i] == f$clock_id[i - 1L]) ||
+        !isTRUE(f$sequence_id[i] == f$sequence_id[i - 1L])
+    ) {
+      out$reason[i] <- "gap"
+      out$visibility[i] <- "lost"
+      break
+    }
+    if (!.within_gap(f$time[i - 1L], f$time[i], max_gap)) {
+      out$reason[i] <- "elapsed_gap"
+      out$visibility[i] <- "lost"
+      break
+    }
     b <- plane(i)
     z <- .match_patch(a, b, r, cx, radius)
-    why <- if (
-      f$segment[i] != f$segment[i - 1] || f$state[i] != "present" ||
-        !isFALSE(f$break_before[i])
-    ) {
-      "gap"
-    } else if (is.null(z)) {
+    why <- if (is.null(z)) {
       "no_support"
     } else if (z$boundary) {
       "boundary"
@@ -263,7 +275,8 @@ hv_track <- function(
     radius,
     min_score,
     min_margin,
-    policy
+    policy,
+    max_gap
   ))
   attr(out, "policy") <- policy
   attr(out, "support") <- block$provenance$support
@@ -428,7 +441,7 @@ hv_events <- function(series, max_gap, threshold = NULL, baseline = NULL) {
         (!"break_before" %in% names(s) ||
            all(s$break_before[k[-1]] %in% FALSE)) &&
         all(diff(s$slot[k]) == 1) &&
-        all(diff(s$time[k]) <= max_gap),
+        all(.within_gap(s$time[k[-length(k)]], s$time[k[-1]], max_gap)),
       "time",
       "Baseline must start at the first observation and remain continuous."
     )
@@ -437,8 +450,7 @@ hv_events <- function(series, max_gap, threshold = NULL, baseline = NULL) {
   dt <- diff(s$time)
   take <- ok[-1] &
     ok[-n] &
-    is.finite(dt) &
-    dt <= max_gap &
+    .within_gap(s$time[-n], s$time[-1], max_gap) &
     diff(s$segment) == 0 &
     diff(s$slot) == 1
   take[is.na(take)] <- FALSE

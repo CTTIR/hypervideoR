@@ -132,7 +132,8 @@ hv_viewer <- function(
         return()
       }
       dt <- f$time[j + 1] - f$time[j]
-      if (!is.finite(dt) || dt <= 0 || dt > max_gap || f$break_before[j + 1]) {
+      if (f$break_before[j + 1L] ||
+            !.within_gap(f$time[j], f$time[j + 1L], max_gap)) {
         playing(FALSE)
         return()
       }
@@ -172,7 +173,7 @@ hv_viewer <- function(
       t <- f$time[j]
       time <- if (is.finite(t)) paste(format(t), "s") else "Untimed"
       note <- if (j < n && (f$break_before[j + 1L] ||
-                              isTRUE(f$time[j + 1L] - t > max_gap))) {
+                              !.within_gap(t, f$time[j + 1L], max_gap))) {
         "Playback stops here"
       } else if (playing()) {
         "Playing"

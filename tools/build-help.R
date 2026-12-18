@@ -40,9 +40,11 @@ for(i in names(chapters)){
  },character(1))
  params <- unique(unlist(lapply(fn,function(j)names(formals(env[[j]])))))
  if(!all(params %in% names(param)))stop(paste(setdiff(params,names(param)),collapse=" "))
+ arg_text <- param[params]
+ if (i == "continuity") arg_text["x"] <- "A sequence descriptor, open reader or ordered block."
  writeLines(c(paste0("\\name{",fn[1],"}"),docs,paste0("\\title{Spectral ",i,"}"),
    "\\description{",description[i],"}","\\usage{",usage,"}","\\arguments{",
-   paste0("\\item{",params,"}{",param[params],"}"),"}","\\value{",value[i],"}",
+   paste0("\\item{",params,"}{",arg_text,"}"),"}","\\value{",value[i],"}",
    "\\examples{", examples[[i]], "}"),
    paste0("man/",fn[1],".Rd"))
 }

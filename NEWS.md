@@ -1,5 +1,10 @@
 # hypervideoR 0.1.0
 
+* Plan contiguous windows with `hv_time_runs()`, preserving physical slots,
+  clock discontinuities and original frame warnings. Limit patch matching
+  with `max_gap` and use the same inclusive time limit for maps, events
+  and playback, including decimal intervals at the threshold.
+
 * Follow seed masks with checked translation proposals. Recompute older
   tracks before use to bind their original patch to the displacements.
 * Add fixed-grid baseline response maps with elapsed duration, coverage,

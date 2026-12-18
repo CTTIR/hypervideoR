@@ -22,6 +22,7 @@ reference:
       - hv_example
       - hv_plot
       - hv_source
+      - hv_time_runs
       - hv_open
       - hv_calibration_audit
   - title: Block persistence and repeat acquisition

@@ -129,6 +129,9 @@ timing under **Frame identity and acquisition details**.
 
 ![A fixed square loses part of the target as it moves. A mask that follows the programmed motion recovers the full pulse.](man/figures/motion-and-regions-compare-1.png)
 
+Use `hv_time_runs(x, max_gap = .25)` on an indexed recording to locate
+continuous windows before reading a block. Check the original and
+processed frame words, then verify pixel support in each selected window.
 Use `hv_track()` on the independent 480 nm structure. Check the return
 match and the separation from the runner-up. Review each proposed offset
 before measuring the 600 nm response. `hv_proposal()` transfers a candidate
@@ -142,9 +145,11 @@ This synthetic target moves through a pulse. A fixed pixel can change
 simply because the target crossed it.
 
 ```r
-h <- hv_open(hv_example())
+x <- hv_example()
+hv_time_runs(x, max_gap = .25)$runs
+h <- hv_open(x)
 b <- tryCatch(hv_read_block(h, bands = c(1, 7)), finally = hv_close(h))
-track <- hv_track(b, 25:39, 25:39, 1, radius = 3)
+track <- hv_track(b, 25:39, 25:39, 1, radius = 3, max_gap = .25)
 w <- matrix(0, 64, 96)
 w[28:36, 28:36] <- 1
 proposal <- hv_track_series(b, track, w, band = 2, max_gap = .25)
