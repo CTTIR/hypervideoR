@@ -46,9 +46,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 **CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-A bright pixel can be unusable. A missing quality code and a known
-exclusion both remove a value from a strict mean, but they describe different
-evidence. Here we trace their effects from the image to the event summary.
+High pixel intensity alone does not establish that the pixel is usable. A
+missing quality code and a known exclusion both remove a value from a strict
+mean, but they describe different evidence. Their respective effects are
+examined from the individual image to the event summary.
 
 ## Start with a signal you can inspect
 
@@ -158,11 +159,11 @@ threshold after seeing the estimate would change the analysis rule.
 
 ## Report what remains uncertain
 
-Alongside a figure, record the product identifier, source band, requested
-region, minimum coverage, unresolved count and units. If all frame flags
-are unresolved, the strict map may have no numerical entries. Inspect
-the stored signal and acquisition log before choosing any alternative
-analysis. Preserve the strict result with any diagnostic view.
+For each figure, document the product identifier, source band, requested
+region, minimum coverage, unresolved count and units. If all frame flags are
+unresolved, the strict map may have no numerical entries. Inspect the stored
+signal and acquisition log before choosing any alternative analysis. Preserve
+the strict result with any diagnostic view.
 
 The synthetic bands have no measured spectral response functions.
 Agreement in a nominal wavelength alone cannot establish equivalence between

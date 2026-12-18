@@ -46,10 +46,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 **CTTIR · Hyperspectral imaging** · [hypervideoR](https://github.com/CTTIR/hypervideoR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-Three clocks can answer three different questions. The capture clock tells
-you when a sample was acquired. A reference clock can align it with another
-measurement. A replay schedule tells you when software could deliver it
-under assumed load. Mixing these axes changes the scientific question.
+The three clocks refer to different aspects of timing. The capture clock
+indicates when a sample was acquired. A reference clock can align it with
+another measurement. A replay schedule tells you when software could deliver
+it under assumed load. Mixing these axes changes the scientific question.
 
 ## Decide which observations can be analysed together
 
@@ -158,9 +158,10 @@ if (!all(rowSums(metrics[, 1:4]) == 17) || metrics[4, 1] != 17) {
 }
 ```
 
-The two policies that reject four slots can discard different measurements.
-Compare the original slot numbers before drawing a conclusion about peak
-height. A low latency among delivered samples alone can hide a high loss rate.
+Although both policies reject four slots, the measurements discarded can
+differ. Compare the original slot numbers before drawing a conclusion about
+peak height. A low latency among delivered samples alone can hide a high loss
+rate.
 
 ```{r ledger, fig.height=3.7, fig.alt="Rows of coloured symbols show which slots each of four replay policies rejected or delivered."}
 par(mar = c(4, 7, 2, 1))
@@ -231,6 +232,6 @@ rates <- vapply(capacity, function(n) {
 data.frame(capacity, t(round(rates, 3)))
 ```
 
-A larger queue can improve completion while leaving the number of timely
-updates unchanged. For quantitative replay, keep a separate record of
+Increasing the queue size can improve completion while the number of timely
+updates remains unchanged. For quantitative replay, keep a separate record of
 every original slot and its disposition.
