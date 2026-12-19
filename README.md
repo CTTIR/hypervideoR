@@ -160,7 +160,7 @@ m$peak_time[32, 40]
 
 ![Mean change at fixed coordinates and the fraction of supported response time.](man/figures/motion-and-regions-fixed-grid-1.png)
 
-The [worked example](guides/motion-and-regions.md) checks the proposals
+The [worked example](https://cttir.github.io/hypervideoR/articles/motion-and-regions.html) checks the proposals
 against the programmed trajectory. For recorded imagery, keep the motion
 review, the temporal support and the original measurement units together.
 
@@ -219,12 +219,12 @@ This opt-in calculation uses **uncalibrated native units**. A Cubert
 reference warning stays visible and nonzero pixel words never contribute.
 For TIVITA the report distinguishes missing pixel words from the finite
 samples delivered by the reader. A log warning applies to the acquisition.
-Consult the [native file guide](guides/native-files.md) before comparing
+Consult the [native file guide](https://cttir.github.io/hypervideoR/articles/native-files.html) before comparing
 regions or times. Keep the default strict read for quality-qualified work.
 
 ### Check references before interpreting a change
 
-[Inspect the calibration evidence](guides/native-files.md#check-the-calibration-evidence)
+[Inspect the calibration evidence](https://cttir.github.io/hypervideoR/articles/native-files.html#check-the-calibration-evidence)
 with `hv_calibration_audit()`. A processing context may accept a reference
 and still report different values from the original recording. Verify the
 detector geometry independently before aligning a Cubert quality plane.
