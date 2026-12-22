@@ -1,5 +1,7 @@
 # hypervideoR <picture class="cttir-readme-logo"><source class="cttir-logo-dark-source" media="(prefers-color-scheme: dark)" srcset="man/figures/logo-with-name-dark.png" /><img src="man/figures/logo-with-name.png" align="right" alt="hypervideoR logo" width="120" height="139" /></picture>
 
+The Zenodo DOI `10.5281/zenodo.25522730` is reserved for `hypervideoR` and will resolve after publication.
+
 [![R package checks](https://github.com/CTTIR/hypervideoR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/CTTIR/hypervideoR/actions/workflows/R-CMD-check.yaml)
 [![Coverage check](https://github.com/CTTIR/hypervideoR/actions/workflows/test-coverage.yaml/badge.svg)](https://github.com/CTTIR/hypervideoR/actions/workflows/test-coverage.yaml)
 

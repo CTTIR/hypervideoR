@@ -3,7 +3,7 @@ Type: Package
 Title: Indexed Spectral Recordings and Registered Scan Series
 Version: 0.1.0
 Authors@R: person("R.", "Heller", email = "raban.heller@uni-ulm.de",
-    role = c("aut", "cre", "cph"), comment = c(affiliation = "Ulm University"))
+    role = c("aut", "cre", "cph"), comment = c(ORCID = "0000-0001-8006-9742", affiliation = "Ulm University"))
 Description: Inspect single spectral measurements and recorded sequences using
     explicit coordinates, original slots, clock segments, quantity evidence and
     per-sample validity. Provides bounded selection and repeatable interchange
